@@ -29,6 +29,7 @@ harus sama dengan kolom `account` di `config/surveys.json`.
 
 ```powershell
 python kobo_pull.py                  # tarik semua survei -> output/RSCM-Kobo-<tanggal>.xlsx
+python kobo_pull.py --simpan 30      # sisakan 30 XLSX terbaru, hapus selebihnya
 python kobo_pull.py --cek            # cek koneksi + jumlah submission tiap form
 python kobo_pull.py --survey pegawai # satu survei saja
 python kobo_pull.py --offline        # bangun ulang XLSX dari cache output/raw/
@@ -39,6 +40,13 @@ python kobo_pull.py --out hasil.xlsx
 Tiap tarikan menyimpan JSON mentah ke `output/raw/`. Jadi mengubah bentuk
 keluaran tidak perlu menarik ulang dari API — penting karena akun Kobo ini
 pernah kena limit.
+
+Hanya **satu** tarikan boleh jalan pada satu waktu. Yang kedua berhenti
+dengan kode 1 dan pesan jelas, karena cron harian dan tombol Tarik di dasbor
+memanggil skrip yang sama dan akan saling menimpa cache tanpa bersuara.
+
+Di produksi tarikan berjalan otomatis **tiap hari 06:00 WIB**; lihat
+`deploy/README.md`.
 
 ## Isi berkas keluaran
 

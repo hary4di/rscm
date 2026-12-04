@@ -1,0 +1,15 @@
+# Rotasi log tarikan terjadwal RSCM.
+# Dipasang ke /etc/logrotate.d/rscm-tarik
+#
+# Tanpa ini log tumbuh tanpa batas di disk VPS yang sudah 81% terpakai.
+# Satu tarikan menulis ~100 baris, jadi pertumbuhannya pelan — dan justru
+# itu masalahnya: tidak ada yang menyadarinya sampai bertahun kemudian.
+/var/log/rscm-tarik.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root root
+}

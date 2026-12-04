@@ -14,6 +14,10 @@ Perintah:
   python kobo_pull.py --offline       # pakai cache output/raw/ (tanpa hit API)
   python kobo_pull.py --kode          # tulis kode mentah, bukan label
   python kobo_pull.py --out berkas.xlsx
+  python kobo_pull.py --simpan 30     # sisakan 30 XLSX terbaru
+
+Hanya SATU tarikan boleh jalan pada satu waktu; yang kedua berhenti dengan
+pesan jelas. Lihat KunciTarikan.
 
 Env (lihat .env.example):
   KOBO_TOKEN_<ALIAS>   token API per akun; ALIAS = kolom "account" di
@@ -759,6 +763,7 @@ def catat_riwayat(out: Path, bundles: list[dict], as_code: bool, started: dateti
         "berkas": out.name,
         "ukuran_byte": out.stat().st_size if out.exists() else 0,
         "mode": "kode" if as_code else "label",
+        "pemicu": os.getenv("RSCM_PEMICU") or "manual",
         "total_baris": sum(len(b["rows"]) for b in bundles),
         "survei": [
             {
@@ -783,6 +788,150 @@ def catat_riwayat(out: Path, bundles: list[dict], as_code: bool, started: dateti
         ],
     })
     berkas.write_text(json.dumps(riwayat[:50], ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def proses_hidup(pid: int) -> bool | None:
+    """Apakah PID ini masih ada? None kalau tidak bisa dipastikan.
+
+    ⛔ `os.kill(pid, 0)` saja TIDAK cukup lintas sistem. Di Linux, PID mati
+    melempar ProcessLookupError seperti yang diharapkan. Di Windows, PID mati
+    melempar OSError WinError 87 ("parameter salah") - kalau itu diperlakukan
+    seperti galat izin, kunci sisa proses mati tidak akan pernah dibuang dan
+    penarik terkunci selamanya sampai berkasnya dihapus tangan. Terbukti di
+    Windows 4 Desember 2026.
+    """
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        ERROR_INVALID_PARAMETER = 87
+        ERROR_ACCESS_DENIED = 5
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if h:
+            k32.CloseHandle(h)
+            return True
+        galat = ctypes.get_last_error()
+        if galat == ERROR_INVALID_PARAMETER:
+            return False                       # PID tidak ada
+        if galat == ERROR_ACCESS_DENIED:
+            return True                        # ada, tapi milik user lain
+        return None                            # tidak bisa dipastikan
+
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return None
+
+
+class KunciTarikan:
+    """Kunci antar-PROSES, bukan antar-thread.
+
+    Dasbor punya kunci di dalam prosesnya sendiri, tetapi itu tidak melihat
+    proses lain. Sejak ada tarikan terjadwal, dua penarik bisa jalan
+    bersamaan: cron pukul 06:00 dan seseorang menekan tombol Tarik pada menit
+    yang sama. Keduanya menulis cache mentah dan riwayat.json yang sama, dan
+    tabrakannya TIDAK bersuara - berkas cache bisa separuh tertulis lalu
+    terbaca sebagai JSON rusak pada tarikan berikutnya.
+
+    Kunci dibuat dengan O_CREAT|O_EXCL: pembuatan berkas itu atomik di
+    filesystem, jadi tidak ada celah antara "memeriksa" dan "membuat".
+    """
+
+    BATAS_BASI_DETIK = 3 * 60 * 60     # tarikan penuh terukur ~3 menit
+
+    def __init__(self, folder: Path):
+        self.berkas = folder / "penarik.lock"
+        self.dipegang = False
+
+    def __enter__(self):
+        self.berkas.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self._buat()
+        except FileExistsError:
+            pemilik = self._baca()
+            if self._masih_hidup(pemilik):
+                raise SystemExit(
+                    f"Penarik lain sedang berjalan (PID {pemilik.get('pid')}, "
+                    f"mulai {pemilik.get('mulai')}). Tidak ada yang ditarik. "
+                    f"Kalau yakin itu sisa proses mati: hapus {self.berkas}"
+                )
+            log.warning("Kunci basi dari PID %s dibuang (prosesnya sudah tidak ada).",
+                        pemilik.get("pid"))
+            try:
+                self.berkas.unlink()
+            except FileNotFoundError:
+                pass
+            self._buat()
+        self.dipegang = True
+        return self
+
+    def __exit__(self, *_):
+        if self.dipegang:
+            try:
+                self.berkas.unlink()
+            except FileNotFoundError:
+                pass
+            self.dipegang = False
+        return False
+
+    def _buat(self):
+        fd = os.open(self.berkas, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(),
+                       "mulai": now_wib().isoformat(timespec="seconds"),
+                       "pemicu": os.getenv("RSCM_PEMICU") or "manual"}, f)
+
+    def _baca(self) -> dict:
+        try:
+            return json.loads(self.berkas.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    def _masih_hidup(self, pemilik: dict) -> bool:
+        """Kunci tanpa pemilik hidup jangan sampai memblokir selamanya."""
+        pid = pemilik.get("pid")
+        if isinstance(pid, int):
+            jawab = proses_hidup(pid)
+            if jawab is not None:
+                return jawab
+        # PID tak terbaca atau tak bisa dipastikan: jatuh ke umur kunci.
+        try:
+            umur = time.time() - self.berkas.stat().st_mtime
+        except OSError:
+            return False
+        return umur < self.BATAS_BASI_DETIK
+
+
+def pangkas_berkas_lama(simpan: int) -> None:
+    """Sisakan `simpan` berkas XLSX terbaru, hapus selebihnya.
+
+    Tarikan harian menambah ~4,8 MB tiap hari. Tanpa pemangkasan, disk VPS
+    yang sudah 81% terpakai habis pelan-pelan tanpa ada yang menyadari.
+    """
+    if simpan <= 0:
+        return
+    berkas = sorted(
+        (p for p in OUTPUT_DIR.glob("*.xlsx") if not p.name.startswith("~$")),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for lama in berkas[simpan:]:
+        try:
+            ukuran = lama.stat().st_size
+            lama.unlink()
+            log.info("    berkas lama dihapus: %s (%.1f MB)", lama.name, ukuran / 1_048_576)
+        except OSError as e:
+            log.warning("    gagal menghapus %s: %s", lama.name, e)
 
 
 # --------------------------------------------------------------------------- #
@@ -819,6 +968,8 @@ def main(argv=None):
     ap.add_argument("--offline", action="store_true", help="pakai cache output/raw/")
     ap.add_argument("--kode", action="store_true", help="tulis kode mentah, bukan label")
     ap.add_argument("--cek", action="store_true", help="hanya cek koneksi + jumlah submission")
+    ap.add_argument("--simpan", type=int, default=0,
+                    help="sisakan N berkas XLSX terbaru, hapus selebihnya (0 = jangan hapus)")
     args = ap.parse_args(argv)
 
     cfg = load_config()
@@ -836,6 +987,16 @@ def main(argv=None):
         raise SystemExit(f"Tidak ada survei cocok: {sorted(wanted)}")
 
     started = now_wib()
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    kunci = KunciTarikan(OUTPUT_DIR)
+    kunci.__enter__()
+    try:
+        return _tarik(cfg, surveys, session, base_url, args, started)
+    finally:
+        kunci.__exit__()
+
+
+def _tarik(cfg, surveys, session, base_url, args, started) -> int:
     bundles = []
     for s in surveys:
         log.info("Survei %s (%s)", s["key"], s["label"])
@@ -861,6 +1022,7 @@ def main(argv=None):
         out = ROOT / out
     write_workbook(out, bundles, args.kode, started)
     catat_riwayat(out, bundles, args.kode, started)
+    pangkas_berkas_lama(args.simpan)
 
     total = sum(len(b["rows"]) for b in bundles)
     log.info("Selesai: %d baris -> %s (%.1f MB)",

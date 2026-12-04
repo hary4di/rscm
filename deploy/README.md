@@ -94,12 +94,54 @@ bermasalah dan orangnya sedang buru-buru.
 menyentuh** `/var/www/rscm-data`, `.env`, `.env.dasbor`, dan `.venv`.
 Cache tarikan dan berkas XLSX aman melewati deploy.
 
-## Tarikan terjadwal (opsional)
+## Tarikan terjadwal
 
-Belum dipasang. Kalau nanti diminta, satu baris cron sudah cukup — penarik
-tidak butuh dasbor untuk jalan:
+Terpasang: **tiap hari 06:00 WIB**.
 
 ```cron
-# tiap hari 06:00 WIB (VPS jalan di UTC, jadi 23:00 UTC hari sebelumnya)
-0 23 * * * cd /var/www/rscm && RSCM_DATA_DIR=/var/www/rscm-data .venv/bin/python kobo_pull.py >> /var/log/rscm-tarik.log 2>&1
+0 23 * * * /var/www/rscm/deploy/tarik-harian.sh >> /var/log/rscm-tarik.log 2>&1
+```
+
+⚠️ `23:00` itu UTC. VPS ini jalan di `Etc/UTC`, jadi 23:00 UTC = **06:00 WIB
+hari berikutnya**. Menulis `0 6 * * *` akan menjalankannya pukul 13:00 WIB.
+
+| Hal | Nilai |
+|---|---|
+| Skrip | `/var/www/rscm/deploy/tarik-harian.sh` (ikut tiap deploy) |
+| Log | `/var/log/rscm-tarik.log`, dirotasi mingguan, disimpan 8 pekan |
+| Berkas disimpan | 30 XLSX terbaru, selebihnya dihapus otomatis |
+
+Melihat hasilnya:
+
+```bash
+ssh root@145.79.10.104 "tail -40 /var/log/rscm-tarik.log"
+```
+
+Di dasbor, tarikan terjadwal tercatat di riwayat dengan pemicu `jadwal`;
+yang dari tombol tercatat `manual`.
+
+### Kenapa butuh kunci
+
+Cron dan tombol Tarik memanggil skrip Python yang sama. Kalau keduanya jalan
+bersamaan, mereka menulis cache mentah dan `riwayat.json` yang sama, dan
+tabrakannya tidak bersuara — cache separuh tertulis baru ketahuan sebagai
+JSON rusak pada tarikan berikutnya.
+
+`kobo_pull.py` memegang `penarik.lock` di folder data, dibuat dengan
+`O_CREAT|O_EXCL` supaya tidak ada celah antara memeriksa dan membuat. Yang
+kedua berhenti dengan kode 1 dan pesan jelas. Kunci sisa proses yang mati
+dibuang otomatis.
+
+⛔ Pemeriksaan "proses masih hidup" TIDAK boleh disederhanakan jadi
+`os.kill(pid, 0)` saja. Di Linux PID mati melempar `ProcessLookupError`,
+tetapi di Windows melempar `OSError WinError 87`; kalau itu diperlakukan
+sebagai galat izin, kunci sisa proses mati tidak pernah dibuang dan penarik
+terkunci selamanya. Terbukti 4 Desember 2026, dan Hary juga menjalankan
+penarik dari Windows.
+
+### Memasang ulang (kalau cron hilang)
+
+```bash
+scp deploy/logrotate-rscm root@145.79.10.104:/etc/logrotate.d/rscm-tarik
+ssh root@145.79.10.104 '(crontab -l 2>/dev/null | grep -v tarik-harian.sh;   echo "0 23 * * * /var/www/rscm/deploy/tarik-harian.sh >> /var/log/rscm-tarik.log 2>&1") | crontab -'
 ```

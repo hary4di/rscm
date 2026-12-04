@@ -139,15 +139,15 @@ echo "    arsip ${UKURAN} byte dari pohon ${VERSI}"
 ssh -T "root@${VPS}" "tar -xf - -C ${TUJUAN}" < "${ARSIP}" || gagal "ekstraksi di VPS"
 
 # Jangan percaya kode keluar tar. Buktikan berkasnya ada.
-JUMLAH="$(ssh "root@${VPS}" "ls ${TUJUAN}/kobo_pull.py ${TUJUAN}/requirements.txt ${TUJUAN}/config/surveys.json ${TUJUAN}/dashboard/package.json ${TUJUAN}/dashboard/src/app/page.tsx ${TUJUAN}/deploy/ecosystem.config.cjs 2>/dev/null | wc -l")"
-if [ "${JUMLAH}" != "6" ]; then
-  gagal "hanya ${JUMLAH} dari 6 berkas kunci yang sampai di VPS. Pengiriman tidak utuh."
+JUMLAH="$(ssh "root@${VPS}" "ls ${TUJUAN}/kobo_pull.py ${TUJUAN}/requirements.txt ${TUJUAN}/config/surveys.json ${TUJUAN}/dashboard/package.json ${TUJUAN}/dashboard/src/app/page.tsx ${TUJUAN}/deploy/ecosystem.config.cjs ${TUJUAN}/deploy/tarik-harian.sh 2>/dev/null | wc -l")"
+if [ "${JUMLAH}" != "7" ]; then
+  gagal "hanya ${JUMLAH} dari 7 berkas kunci yang sampai di VPS. Pengiriman tidak utuh."
 fi
 SURVEI="$(ssh "root@${VPS}" "python3 -c \"import json;print(len(json.load(open('${TUJUAN}/config/surveys.json'))['surveys']))\" 2>/dev/null || echo 0")"
 if [ "${SURVEI}" != "4" ]; then
   gagal "config/surveys.json di VPS memuat ${SURVEI} survei, seharusnya 4. Pengiriman tidak utuh."
 fi
-echo "    terkirim dan terverifikasi: 6 berkas kunci + konfigurasi ${SURVEI} survei"
+echo "    terkirim dan terverifikasi: 7 berkas kunci + konfigurasi ${SURVEI} survei"
 
 # ── 2. Venv Python untuk penarik ────────────────────────────────────────
 # VPS punya python3 tetapi tidak punya openpyxl, dan paketnya TIDAK dipasang
@@ -200,6 +200,7 @@ if ! ssh "root@${VPS}" bash -s <<REMOTE
 set -euo pipefail
 cd "${TUJUAN}"
 chmod 600 .env .env.dasbor || true
+chmod +x deploy/tarik-harian.sh 2>/dev/null || true
 export VERSI_BUILD="${VERSI}"
 pm2 startOrRestart deploy/ecosystem.config.cjs --update-env
 sleep 4
