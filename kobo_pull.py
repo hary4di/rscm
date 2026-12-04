@@ -50,7 +50,9 @@ except ImportError:                                    # dotenv opsional
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config" / "surveys.json"
-OUTPUT_DIR = ROOT / "output"
+# Folder data bisa ditaruh di luar pohon kode (dipakai di VPS: deploy menghapus
+# dan menulis ulang pohon kode, cache tarikan dan XLSX tidak boleh ikut hilang).
+OUTPUT_DIR = Path(os.getenv("RSCM_DATA_DIR") or (ROOT / "output"))
 RAW_DIR = OUTPUT_DIR / "raw"
 WIB = timezone(timedelta(hours=7))
 
@@ -737,6 +739,52 @@ def write_workbook(path: Path, bundles: list[dict], as_code: bool, started: date
     wb.save(path)
 
 
+def catat_riwayat(out: Path, bundles: list[dict], as_code: bool, started: datetime) -> None:
+    """Tulis ringkasan tarikan ke <data>/riwayat.json.
+
+    Dasbor membaca berkas kecil ini, bukan cache mentah yang berukuran
+    megabyte, supaya halaman status tidak perlu mengurai seluruh submission.
+    """
+    berkas = OUTPUT_DIR / "riwayat.json"
+    try:
+        riwayat = json.loads(berkas.read_text(encoding="utf-8"))
+        if not isinstance(riwayat, list):
+            riwayat = []
+    except (OSError, json.JSONDecodeError):
+        riwayat = []
+
+    riwayat.insert(0, {
+        "waktu_wib": started.isoformat(timespec="seconds"),
+        "selesai_wib": now_wib().isoformat(timespec="seconds"),
+        "berkas": out.name,
+        "ukuran_byte": out.stat().st_size if out.exists() else 0,
+        "mode": "kode" if as_code else "label",
+        "total_baris": sum(len(b["rows"]) for b in bundles),
+        "survei": [
+            {
+                "key": b["survey"]["key"],
+                "label": b["survey"]["label"],
+                "sheet": b["survey"]["sheet"],
+                "baris": len(b["rows"]),
+                "kolom": len(b["header"]),
+                "catatan": len(b["merged"]["notes"]),
+                "sumber": [
+                    {
+                        "account": s["account"],
+                        "uid": s["uid"],
+                        "baris": len(s["submissions"]),
+                        "klaim": s.get("claimed_count"),
+                        "form": s.get("form_name"),
+                    }
+                    for s in b["sources"]
+                ],
+            }
+            for b in bundles
+        ],
+    })
+    berkas.write_text(json.dumps(riwayat[:50], ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 # --------------------------------------------------------------------------- #
 # Alur utama
 # --------------------------------------------------------------------------- #
@@ -812,6 +860,7 @@ def main(argv=None):
     if not out.is_absolute():
         out = ROOT / out
     write_workbook(out, bundles, args.kode, started)
+    catat_riwayat(out, bundles, args.kode, started)
 
     total = sum(len(b["rows"]) for b in bundles)
     log.info("Selesai: %d baris -> %s (%.1f MB)",

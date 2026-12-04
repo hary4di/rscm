@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --latar: #f6f7f9;
+  --kartu: #ffffff;
+  --garis: #e3e6ea;
+  --tinta: #16202c;
+  --tinta-lembut: #5b6773;
+  --utama: #1f3864;
+  --aksen: #0d7a5f;
+  --awas: #b4443a;
+}
+
+html,
+body {
+  background: var(--latar);
+  color: var(--tinta);
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Angka berjajar rapi di tabel jumlah submission. */
+.angka {
+  font-variant-numeric: tabular-nums;
+}

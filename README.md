@@ -5,8 +5,15 @@ sisanya dibuat menyusul). Alat ini menarik semua submission, menerjemahkan kode
 jadi label, menyatukan form kembar antar-akun, dan menulis satu berkas Excel
 siap olah.
 
-Tahap 1 (**sudah jalan**): penarik → XLSX.
-Tahap 2 (belum): UI dashboard untuk menarik dan menampilkan data yang sama.
+Tahap 1 (**jalan**): penarik baris perintah → XLSX.
+Tahap 2 (**jalan**): dasbor web `rscm.flazinsight.com` — tombol tarik, pemantau
+progres lapangan per akun, riwayat, dan unduhan XLSX. Lihat `dashboard/` dan
+`deploy/README.md`.
+
+Logika gabung-skema dan terjemah label hanya ada di **satu** tempat,
+`kobo_pull.py`. Dasbor memanggilnya sebagai proses anak, tidak menulis ulang
+logikanya di TypeScript: dua implementasi akan menyimpang diam-diam, dan yang
+satu terlanjur dipakai untuk analisis.
 
 ## Pasang
 
@@ -71,6 +78,27 @@ benar adalah pasangan (`_akun`, `_id`).
 6. **Lapangan masih berjalan.** Jumlah submission naik saat alat ini dibangun
    (3.084 → 3.089 dalam hitungan menit). Selalu lihat waktu tarik di sheet
    `Ringkasan`.
+
+## Dasbor
+
+```powershell
+cd dashboard
+npm install
+Copy-Item .env.example .env.local   # isi RSCM_PASSWORD + RSCM_SESSION_SECRET
+npm run dev                          # buka http://localhost:3000
+```
+
+Gunakan `localhost`, bukan `127.0.0.1`: di mode dev Next 16, halaman yang
+dibuka lewat `127.0.0.1` bisa tampil utuh tetapi **tidak terhidrasi**, dan
+tombolnya diam tanpa pesan galat.
+
+Isi dasbor: jumlah submission di Kobo **sekarang** per akun dibanding tarikan
+terakhir per survei, tombol tarik (semua atau satu survei) dengan log
+berjalan, daftar berkas XLSX beserta survei apa saja yang ada di dalamnya,
+dan riwayat tarikan.
+
+Dasbor dikunci sandi karena datanya memuat nama dan nomor telepon responden.
+Sandi dan kunci sesi tidak pernah masuk git.
 
 ## Sumber data
 

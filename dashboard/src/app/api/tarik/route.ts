@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { jalankanPenarik, penarikSibuk, surveiSah } from "@/lib/penarik";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 1800;
+
+export async function POST(req: Request) {
+  if (penarikSibuk()) {
+    return NextResponse.json(
+      { galat: "Penarik sedang berjalan. Tunggu sampai selesai." },
+      { status: 409 },
+    );
+  }
+
+  let diminta: string[] = [];
+  let kode = false;
+  try {
+    const badan = (await req.json()) as { survei?: unknown; kode?: unknown };
+    if (Array.isArray(badan.survei)) {
+      diminta = badan.survei.filter((s): s is string => typeof s === "string");
+    }
+    kode = badan.kode === true;
+  } catch {
+    /* badan kosong = tarik semua survei */
+  }
+
+  // Hanya nama yang ada di konfigurasi yang diteruskan ke proses anak.
+  const sah = new Set(surveiSah());
+  const tidakDikenal = diminta.filter((s) => !sah.has(s));
+  if (tidakDikenal.length) {
+    return NextResponse.json(
+      { galat: `Survei tidak dikenal: ${tidakDikenal.join(", ")}` },
+      { status: 400 },
+    );
+  }
+
+  return new Response(jalankanPenarik(diminta, kode), {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
