@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LOGO_MCORP, LOGO_RSCM } from "@/lib/merek";
 
@@ -35,6 +36,7 @@ type TerakhirSurvei = SurveiRiwayat & { selesai_wib: string; berkas: string };
 type Status = {
   akun: string | null;
   cara: "sandi" | "google" | null;
+  peran: "admin" | "pengguna" | null;
   kobo: StatusSurvei[];
   per_survei: Record<string, TerakhirSurvei>;
   isi_berkas: Record<string, string[]>;
@@ -202,6 +204,15 @@ export default function Dasbor() {
             >
               {status.akun}
             </span>
+          )}
+          {status?.peran === "admin" && (
+            <Link
+              href="/admin"
+              className="rounded-lg border px-3 py-1.5 text-sm"
+              style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
+            >
+              Admin
+            </Link>
           )}
           <button
             onClick={keluar}

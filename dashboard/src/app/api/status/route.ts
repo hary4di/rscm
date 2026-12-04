@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { NAMA_COOKIE, bacaTiket } from "@/lib/auth";
+import { sesiAktif } from "@/lib/akses";
 import { statusKobo } from "@/lib/kobo";
 import { bacaRiwayat, daftarBerkas, type SurveiRiwayat } from "@/lib/data";
 import { penarikSibuk } from "@/lib/penarik";
@@ -10,9 +10,11 @@ export type TerakhirSurvei = SurveiRiwayat & { selesai_wib: string; berkas: stri
 
 export async function GET(req: NextRequest) {
   try {
-    // Dipakai kepala dasbor untuk menampilkan akun yang sedang masuk.
-    // Gerbang sudah lewat kalau sampai di sini, jadi ini hanya label.
-    const sesi = await bacaTiket(req.cookies.get(NAMA_COOKIE)?.value);
+    // Izin diperiksa ULANG di sini, bukan hanya saat login: mencabut akses
+    // seseorang harus langsung berlaku, bukan menunggu tiketnya kedaluwarsa.
+    const aktif = await sesiAktif(req);
+    if (!aktif) return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+    const sesi = aktif.sesi;
     const [kobo, riwayat, berkas] = await Promise.all([
       statusKobo(),
       Promise.resolve(bacaRiwayat()),
@@ -39,8 +41,9 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({
-      akun: sesi?.email ?? null,
-      cara: sesi?.cara ?? null,
+      akun: sesi.email,
+      cara: sesi.cara,
+      peran: aktif.peran,
       kobo,
       per_survei: perSurvei,
       isi_berkas: isiBerkas,

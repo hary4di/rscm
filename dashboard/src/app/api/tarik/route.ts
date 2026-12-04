@@ -1,10 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { sesiAktif } from "@/lib/akses";
 import { jalankanPenarik, penarikSibuk, surveiSah } from "@/lib/penarik";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 1800;
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  // Menarik data berarti menulis berkas berisi PII. Izinnya diperiksa ulang
+  // di sini, bukan dipercayakan pada tiket yang mungkin sudah dicabut.
+  if (!(await sesiAktif(req))) {
+    return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+  }
+
   if (penarikSibuk()) {
     return NextResponse.json(
       { galat: "Penarik sedang berjalan. Tunggu sampai selesai." },

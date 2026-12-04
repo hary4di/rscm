@@ -1,10 +1,16 @@
 import fs from "node:fs";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { sesiAktif } from "@/lib/akses";
 import { jalurBerkasAman } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ nama: string }> }) {
+export async function GET(req: NextRequest, ctx: { params: Promise<{ nama: string }> }) {
+  // Berkas XLSX inilah PII-nya. Izin diperiksa ulang tiap unduhan.
+  if (!(await sesiAktif(req))) {
+    return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+  }
+
   const { nama } = await ctx.params;
   const jalur = jalurBerkasAman(decodeURIComponent(nama));
   if (!jalur) {

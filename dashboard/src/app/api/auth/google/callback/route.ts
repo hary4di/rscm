@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NAMA_COOKIE, UMUR_SESI_MS, buatTiket, bukaBungkus } from "@/lib/auth";
+import { izinkan } from "@/lib/akses";
 import {
   NAMA_COOKIE_OAUTH,
   type BekalOAuth,
   aktif,
   asalPermintaan,
-  periksaIzin,
   selesaikanLogin,
 } from "@/lib/google";
 
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   // Penjaga sesungguhnya. Parameter `hd` di URL otorisasi hanyalah petunjuk
   // tampilan bagi Google dan bisa diabaikan; yang menentukan adalah ini.
-  if (!periksaIzin(akun.email)) return kembali(req, "ditolak");
+  if (!izinkan(akun.email).boleh) return kembali(req, "ditolak");
 
   const res = NextResponse.redirect(new URL("/", asalPermintaan(req)));
   res.cookies.set(NAMA_COOKIE, await buatTiket(akun.email, "google"), {
