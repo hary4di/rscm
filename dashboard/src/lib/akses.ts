@@ -154,11 +154,11 @@ export class GalatAkses extends Error {}
 
 export function tambahPengguna(email: string, peran: Peran, oleh: string): Pengguna {
   const e = rapikan(email);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new GalatAkses("Alamat email tidak sah.");
-  if (e === superAdmin()) throw new GalatAkses("Super admin sudah punya akses penuh.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new GalatAkses("That is not a valid email address.");
+  if (e === superAdmin()) throw new GalatAkses("The super admin already has full access.");
 
   const d = bacaDaftar();
-  if (d.pengguna.some((p) => p.email === e)) throw new GalatAkses("Email itu sudah ada di daftar.");
+  if (d.pengguna.some((p) => p.email === e)) throw new GalatAkses("That email is already on the list.");
 
   const baru: Pengguna = {
     email: e,
@@ -175,22 +175,22 @@ export function tambahPengguna(email: string, peran: Peran, oleh: string): Pengg
 
 export function hapusPengguna(email: string, oleh: string): void {
   const e = rapikan(email);
-  if (e === superAdmin()) throw new GalatAkses("Super admin tidak bisa dihapus dari sini.");
+  if (e === superAdmin()) throw new GalatAkses("The super admin cannot be removed here.");
 
   const d = bacaDaftar();
   const sisa = d.pengguna.filter((p) => p.email !== e);
-  if (sisa.length === d.pengguna.length) throw new GalatAkses("Email itu tidak ada di daftar.");
+  if (sisa.length === d.pengguna.length) throw new GalatAkses("That email is not on the list.");
   tulisDaftar({ versi: 1, pengguna: sisa });
   catatJejak({ tindakan: "hapus", email: e, oleh });
 }
 
 export function ubahPeran(email: string, peran: Peran, oleh: string): Pengguna {
   const e = rapikan(email);
-  if (e === superAdmin()) throw new GalatAkses("Peran super admin tidak bisa diubah.");
+  if (e === superAdmin()) throw new GalatAkses("The super admin’s role cannot be changed.");
 
   const d = bacaDaftar();
   const p = d.pengguna.find((x) => x.email === e);
-  if (!p) throw new GalatAkses("Email itu tidak ada di daftar.");
+  if (!p) throw new GalatAkses("That email is not on the list.");
   p.peran = peran;
   tulisDaftar(d);
   catatJejak({ tindakan: "ubah-peran", email: e, peran, oleh });

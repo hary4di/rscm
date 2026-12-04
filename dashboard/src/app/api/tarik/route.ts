@@ -9,12 +9,12 @@ export async function POST(req: NextRequest) {
   // Menarik data berarti menulis berkas berisi PII. Izinnya diperiksa ulang
   // di sini, bukan dipercayakan pada tiket yang mungkin sudah dicabut.
   if (!(await sesiAktif(req))) {
-    return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+    return NextResponse.json({ galat: "Access revoked." }, { status: 401 });
   }
 
   if (penarikSibuk()) {
     return NextResponse.json(
-      { galat: "Penarik sedang berjalan. Tunggu sampai selesai." },
+      { galat: "A pull is already running. Wait for it to finish." },
       { status: 409 },
     );
   }

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** Langkah 1: simpan bekal (state, verifier, nonce) lalu lempar ke Google. */
 export async function GET(req: Request) {
   if (!aktif()) {
-    return NextResponse.json({ galat: "Masuk dengan Google tidak aktif." }, { status: 404 });
+    return NextResponse.json({ galat: "Google sign-in is not enabled." }, { status: 404 });
   }
 
   const { url, bekal } = await mulaiLogin(req);

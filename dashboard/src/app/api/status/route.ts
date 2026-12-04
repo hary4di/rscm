@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     // Izin diperiksa ULANG di sini, bukan hanya saat login: mencabut akses
     // seseorang harus langsung berlaku, bukan menunggu tiketnya kedaluwarsa.
     const aktif = await sesiAktif(req);
-    if (!aktif) return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+    if (!aktif) return NextResponse.json({ galat: "Access revoked." }, { status: 401 });
     const sesi = aktif.sesi;
     const [kobo, riwayat, berkas] = await Promise.all([
       statusKobo(),

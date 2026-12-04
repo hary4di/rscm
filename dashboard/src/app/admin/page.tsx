@@ -23,9 +23,12 @@ type Daftar = {
 function tanggalWIB(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("id-ID", {
+  // en-GB: tanggal sebelum bulan dan jam 24 jam, jadi tidak dibaca terbalik
+  // oleh pembaca Inggris-Amerika seperti format angka 05/12.
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
+    hourCycle: "h23",
     timeZone: "Asia/Jakarta",
   }).format(d);
 }
@@ -50,13 +53,13 @@ export default function Admin() {
       }
       const j = (await r.json()) as Daftar & { galat?: string };
       if (!r.ok) {
-        setTolak(j.galat || "Tidak boleh membuka halaman ini.");
+        setTolak(j.galat || "You are not allowed to open this page.");
         return;
       }
       setTolak(null);
       setData(j);
     } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      setGalat("Could not reach the server.");
     } finally {
       setMemuat(false);
     }
@@ -91,20 +94,20 @@ export default function Admin() {
       });
       const j = (await r.json().catch(() => ({}))) as { galat?: string };
       if (!r.ok) {
-        setGalat(j.galat || "Gagal.");
+        setGalat(j.galat || "Failed.");
         return;
       }
       setPesan(
         cara === "POST"
-          ? `${isi.email} ditambahkan.`
+          ? `${isi.email} added.`
           : cara === "DELETE"
-            ? `${isi.email} dihapus.`
-            : `Peran ${isi.email} diubah.`,
+            ? `${isi.email} removed.`
+            : `Role for ${isi.email} changed.`,
       );
       if (cara === "POST") setEmail("");
       await muat();
     } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      setGalat("Could not reach the server.");
     } finally {
       setSibuk(false);
     }
@@ -126,10 +129,10 @@ export default function Admin() {
           <div className="h-8 w-px shrink-0 sm:h-10" style={{ background: "var(--garis)" }} />
           <div>
             <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--utama)" }}>
-              Pengaturan Akses
+              Access Settings
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--tinta-lembut)" }}>
-              Siapa yang boleh membuka dasbor ini dan mengunduh berkasnya.
+              Who may open this dashboard and download its files.
             </p>
           </div>
         </div>
@@ -138,11 +141,11 @@ export default function Admin() {
           className="rounded-lg border px-3 py-1.5 text-sm"
           style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
         >
-          ← Dasbor
+          ← Dashboard
         </Link>
       </header>
 
-      {memuat && <p className="mt-6 text-sm">Memuat…</p>}
+      {memuat && <p className="mt-6 text-sm">Loading…</p>}
 
       {tolak && (
         <div
@@ -151,8 +154,8 @@ export default function Admin() {
         >
           <strong>{tolak}</strong>
           <p className="mt-2" style={{ color: "var(--tinta-lembut)" }}>
-            Halaman ini hanya untuk akun Google yang berperan admin. Masuk lewat sandi
-            bersama tidak menunjuk siapa pun, jadi tidak bisa mengatur pengguna.
+            This page is for Google accounts with the admin role. Access is checked on
+            every request, so a role that was just removed takes effect immediately.
           </p>
         </div>
       )}
@@ -163,7 +166,7 @@ export default function Admin() {
             className="mt-6 rounded-xl border p-4"
             style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
           >
-            <h2 className="text-sm font-semibold">Tambah akun Google</h2>
+            <h2 className="text-sm font-semibold">Add a Google account</h2>
             <form
               className="mt-3 flex flex-wrap items-end gap-3"
               onSubmit={(e) => {
@@ -173,7 +176,7 @@ export default function Admin() {
             >
               <div className="min-w-[14rem] flex-1">
                 <label htmlFor="email" className="block text-xs" style={{ color: "var(--tinta-lembut)" }}>
-                  Alamat email
+                  Email address
                 </label>
                 <input
                   id="email"
@@ -181,13 +184,13 @@ export default function Admin() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@gmail.com"
+                  placeholder="name@gmail.com"
                   className="kolom-isian mt-1 w-full rounded-lg px-3 py-2 text-sm"
                 />
               </div>
               <div>
                 <label htmlFor="peran" className="block text-xs" style={{ color: "var(--tinta-lembut)" }}>
-                  Peran
+                  Role
                 </label>
                 <select
                   id="peran"
@@ -195,7 +198,7 @@ export default function Admin() {
                   onChange={(e) => setPeran(e.target.value === "admin" ? "admin" : "pengguna")}
                   className="kolom-isian mt-1 rounded-lg px-3 py-2 text-sm"
                 >
-                  <option value="pengguna">Pengguna</option>
+                  <option value="pengguna">User</option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
@@ -204,12 +207,12 @@ export default function Admin() {
                 disabled={sibuk}
                 className="tombol-utama rounded-lg px-4 py-2 text-sm font-semibold"
               >
-                Tambahkan
+                Add
               </button>
             </form>
             <p className="mt-2 text-xs" style={{ color: "var(--tinta-lembut)" }}>
-              <strong>Admin</strong> bisa membuka halaman ini dan mengubah daftar.{" "}
-              <strong>Pengguna</strong> hanya membuka dasbor dan mengunduh berkas.
+              An <strong>admin</strong> can open this page and change the list. A{" "}
+              <strong>user</strong> can only open the dashboard and download files.
             </p>
           </section>
 
@@ -231,7 +234,7 @@ export default function Admin() {
             className="mt-4 rounded-xl border p-4"
             style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
           >
-            <h2 className="text-sm font-semibold">Daftar akun</h2>
+            <h2 className="text-sm font-semibold">Accounts</h2>
 
             {data.super_admin && (
               <div
@@ -248,14 +251,14 @@ export default function Admin() {
                   </span>
                 </div>
                 <span className="text-xs" style={{ color: "var(--tinta-lembut)" }}>
-                  Dari berkas .env di server — tidak bisa dihapus dari sini
+                  From the server’s .env file — cannot be removed here
                 </span>
               </div>
             )}
 
             {data.pengguna.length === 0 && (
               <p className="mt-3 text-sm" style={{ color: "var(--tinta-lembut)" }}>
-                Belum ada akun yang ditambahkan lewat halaman ini.
+                No accounts have been added from this page yet.
               </p>
             )}
 
@@ -277,7 +280,7 @@ export default function Admin() {
                       </span>
                     )}
                     <span className="mt-0.5 block text-xs" style={{ color: "var(--tinta-lembut)" }}>
-                      Ditambahkan {tanggalWIB(p.ditambah_pada)} WIB oleh {p.ditambah_oleh}
+                      Added {tanggalWIB(p.ditambah_pada)} WIB by {p.ditambah_oleh}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -292,20 +295,20 @@ export default function Admin() {
                       className="rounded-lg border px-2.5 py-1 text-xs disabled:opacity-60"
                       style={{ borderColor: "var(--garis)" }}
                     >
-                      {p.peran === "admin" ? "Jadikan pengguna" : "Jadikan admin"}
+                      {p.peran === "admin" ? "Make user" : "Make admin"}
                     </button>
                     <button
                       disabled={sibuk || p.email === data.saya}
                       onClick={() => {
-                        if (confirm(`Cabut akses ${p.email}? Sesinya langsung berhenti.`)) {
+                        if (confirm(`Revoke access for ${p.email}? Their session stops at once.`)) {
                           void kirim("DELETE", { email: p.email });
                         }
                       }}
                       className="rounded-lg border px-2.5 py-1 text-xs disabled:opacity-40"
                       style={{ borderColor: "var(--awas)", color: "var(--awas)" }}
-                      title={p.email === data.saya ? "Tidak bisa menghapus akun sendiri" : undefined}
+                      title={p.email === data.saya ? "You cannot remove your own account" : undefined}
                     >
-                      Cabut
+                      Revoke
                     </button>
                   </div>
                 </li>
@@ -317,33 +320,32 @@ export default function Admin() {
             className="mt-4 rounded-xl border p-4 text-sm"
             style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
           >
-            <h2 className="text-sm font-semibold">Aturan dari berkas .env di server</h2>
+            <h2 className="text-sm font-semibold">Rules from the server’s .env file</h2>
             <p className="mt-2 text-xs" style={{ color: "var(--tinta-lembut)" }}>
-              Aturan ini berlaku di samping daftar di atas dan <strong>tidak bisa diubah dari
-              halaman ini</strong> — letaknya di <code>/var/www/rscm/.env.dasbor</code>. Siapa
-              pun yang cocok dengan aturan ini masuk sebagai pengguna biasa tanpa perlu
-              didaftarkan.
+              These rules apply alongside the list above and <strong>cannot be changed from
+              this page</strong> — they live in <code>/var/www/rscm/.env.dasbor</code>. Anyone
+              matching them signs in as an ordinary user without being listed.
             </p>
             <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
               <div>
-                <dt style={{ color: "var(--tinta-lembut)" }}>Domain yang diizinkan</dt>
+                <dt style={{ color: "var(--tinta-lembut)" }}>Allowed domains</dt>
                 <dd className="font-mono">
-                  {data.domain_env.length ? data.domain_env.join(", ") : "— tidak ada —"}
+                  {data.domain_env.length ? data.domain_env.join(", ") : "— none —"}
                 </dd>
               </div>
               <div>
-                <dt style={{ color: "var(--tinta-lembut)" }}>Email tambahan di .env</dt>
+                <dt style={{ color: "var(--tinta-lembut)" }}>Extra emails in .env</dt>
                 <dd className="font-mono">
-                  {data.email_env.length ? data.email_env.join(", ") : "— tidak ada —"}
+                  {data.email_env.length ? data.email_env.join(", ") : "— none —"}
                 </dd>
               </div>
             </dl>
           </section>
 
           <p className="mt-4 text-xs" style={{ color: "var(--tinta-lembut)" }}>
-            Mencabut akses langsung berlaku: izin diperiksa ulang pada setiap permintaan,
-            bukan sekali saat login — permintaan berikutnya dari orang itu sudah ditolak
-            walau tiketnya belum kedaluwarsa. Akun Google adalah satu-satunya pintu masuk.
+            Revoking access takes effect at once: permission is re-checked on every request,
+            not once at sign-in — that person’s next request is already refused even though
+            their session ticket has not expired. A Google account is the only way in.
           </p>
         </>
       )}

@@ -22,9 +22,9 @@ export const dynamic = "force-dynamic";
  */
 async function hanyaAdmin(req: NextRequest) {
   const s = await sesiAktif(req);
-  if (!s) return { galat: NextResponse.json({ galat: "Belum masuk." }, { status: 401 }) };
+  if (!s) return { galat: NextResponse.json({ galat: "Not signed in." }, { status: 401 }) };
   if (s.peran !== "admin") {
-    return { galat: NextResponse.json({ galat: "Butuh peran admin." }, { status: 403 }) };
+    return { galat: NextResponse.json({ galat: "Admin role required." }, { status: 403 }) };
   }
   return { sesi: s };
 }
@@ -56,10 +56,10 @@ export async function POST(req: NextRequest) {
   try {
     badan = (await req.json()) as typeof badan;
   } catch {
-    return NextResponse.json({ galat: "Permintaan tidak terbaca." }, { status: 400 });
+    return NextResponse.json({ galat: "The request could not be read." }, { status: 400 });
   }
   if (typeof badan.email !== "string") {
-    return NextResponse.json({ galat: "Email wajib diisi." }, { status: 400 });
+    return NextResponse.json({ galat: "Email address is required." }, { status: 400 });
   }
   try {
     const baru = tambahPengguna(badan.email, peranDari(badan.peran), pelaku(g.sesi.sesi.email));
@@ -77,10 +77,10 @@ export async function PATCH(req: NextRequest) {
   try {
     badan = (await req.json()) as typeof badan;
   } catch {
-    return NextResponse.json({ galat: "Permintaan tidak terbaca." }, { status: 400 });
+    return NextResponse.json({ galat: "The request could not be read." }, { status: 400 });
   }
   if (typeof badan.email !== "string") {
-    return NextResponse.json({ galat: "Email wajib diisi." }, { status: 400 });
+    return NextResponse.json({ galat: "Email address is required." }, { status: 400 });
   }
   try {
     const p = ubahPeran(badan.email, peranDari(badan.peran), pelaku(g.sesi.sesi.email));
@@ -99,7 +99,7 @@ export async function DELETE(req: NextRequest) {
   // berikutnya, tanpa peringatan. Ditolak di sini, bukan hanya disembunyikan
   // tombolnya di layar.
   if (email.trim().toLowerCase() === (g.sesi.sesi.email || "").toLowerCase()) {
-    return NextResponse.json({ galat: "Tidak bisa menghapus akun Anda sendiri." }, { status: 400 });
+    return NextResponse.json({ galat: "You cannot remove your own account." }, { status: 400 });
   }
   try {
     hapusPengguna(email, pelaku(g.sesi.sesi.email));

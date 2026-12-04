@@ -8,13 +8,13 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest, ctx: { params: Promise<{ nama: string }> }) {
   // Berkas XLSX inilah PII-nya. Izin diperiksa ulang tiap unduhan.
   if (!(await sesiAktif(req))) {
-    return NextResponse.json({ galat: "Akses dicabut." }, { status: 401 });
+    return NextResponse.json({ galat: "Access revoked." }, { status: 401 });
   }
 
   const { nama } = await ctx.params;
   const jalur = jalurBerkasAman(decodeURIComponent(nama));
   if (!jalur) {
-    return NextResponse.json({ galat: "Berkas tidak ada." }, { status: 404 });
+    return NextResponse.json({ galat: "No such file." }, { status: 404 });
   }
   const isi = fs.readFileSync(jalur);
   const bersih = jalur.split(/[\\/]/).pop() ?? "hasil.xlsx";

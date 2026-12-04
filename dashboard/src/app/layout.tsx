@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RSCM — Penarik Data Kobo",
-  description: "Dasbor penarik dan pemantau data survei RSCM dari KoboToolbox",
+  title: "RSCM — Kobo Data Puller",
+  description: "Dashboard for pulling and monitoring RSCM survey data from KoboToolbox",
   robots: { index: false, follow: false },
 };
 

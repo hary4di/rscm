@@ -58,7 +58,7 @@ export function jalankanPenarik(survei: string[], kode: boolean): ReadableStream
         }
       };
 
-      kirim({ jenis: "log", teks: `Menjalankan penarik untuk: ${survei.join(", ") || "semua survei"}` });
+      kirim({ jenis: "log", teks: `Running the puller for: ${survei.join(", ") || "all surveys"}` });
 
       const anak = spawn(jalurPython(), argumen, {
         cwd: AKAR_REPO,
@@ -90,7 +90,7 @@ export function jalankanPenarik(survei: string[], kode: boolean): ReadableStream
       });
 
       anak.on("error", (e) => {
-        kirim({ jenis: "galat", teks: `Tidak bisa menjalankan Python: ${e.message}` });
+        kirim({ jenis: "galat", teks: `Could not run Python: ${e.message}` });
         sedangJalan = false;
         try {
           controller.close();
@@ -104,9 +104,9 @@ export function jalankanPenarik(survei: string[], kode: boolean): ReadableStream
         if (sisaErr.trim()) kirim({ jenis: "log", teks: sisaErr });
         sedangJalan = false;
         if (kodeKeluar === 0) {
-          kirim({ jenis: "selesai", teks: "Tarikan selesai." });
+          kirim({ jenis: "selesai", teks: "Pull finished." });
         } else {
-          kirim({ jenis: "galat", teks: `Penarik berhenti dengan kode ${kodeKeluar}.` });
+          kirim({ jenis: "galat", teks: `The puller stopped with exit code ${kodeKeluar}.` });
         }
         try {
           controller.close();

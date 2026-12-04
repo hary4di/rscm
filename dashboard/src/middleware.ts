@@ -35,7 +35,7 @@ export async function middleware(req: NextRequest) {
   if (sah) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
-    return NextResponse.json({ galat: "Belum masuk." }, { status: 401 });
+    return NextResponse.json({ galat: "Not signed in." }, { status: 401 });
   }
   const tujuan = req.nextUrl.clone();
   tujuan.pathname = "/masuk";
