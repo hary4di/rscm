@@ -180,6 +180,14 @@ if ! ssh "root@${VPS}" bash -s <<REMOTE
 set -euo pipefail
 cd "${TUJUAN}/dashboard"
 npm ci --include=dev --no-audit --no-fund
+# ⛔ .next sengaja TIDAK dihapus di langkah 2 supaya cache build tetap ada.
+# Tetapi Next MEMBANGKITKAN berkas tipe per rute di .next/types dan
+# .next/dev/types, dan tipe milik rute yang SUDAH DIHAPUS tetap tertinggal di
+# sana. tsc lalu gagal mencari modul yang memang sudah tidak ada, dan deploy
+# berhenti karena sisa build lama — bukan karena ada yang salah di kodenya.
+# Terbukti 5 Des 2026: /api/masuk dihapus, typecheck di VPS merah sementara
+# typecheck di laptop (yang .next-nya baru) hijau.
+rm -rf .next/types .next/dev/types
 npm run lint
 npm run typecheck
 # Tes dijalankan DI VPS, bukan hanya di laptop. Yang dijaga di sini adalah
