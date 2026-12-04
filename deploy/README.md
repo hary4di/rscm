@@ -86,6 +86,7 @@ bermasalah dan orangnya sedang buru-buru.
 | tiap blok ssh dibungkus `if ! ssh` | `set -e` saja tidak cukup; `KODE=$?` sesudah heredoc tidak pernah tercapai |
 | venv Python dibangun di `/var/www/rscm/.venv` | VPS punya python3 tanpa openpyxl, dan python sistem dipakai 57 aplikasi lain — jangan dikotori |
 | `kobo_pull.py --cek` dijalankan DARI VPS | token/jaringan yang bermasalah ketahuan saat deploy, bukan saat Hary menekan tombol tarik |
+| `npm test` dijalankan di VPS, jumlahnya dicetak | daftar izin masuk Google dan keabsahan tiket sesi tidak terlihat rusak dari luar sampai ada yang masuk tanpa hak; "lulus" tanpa angka tidak membuktikan ada tes yang berjalan |
 | `npm ci --include=dev` | `NODE_ENV=production` membuat npm melewati devDependencies, padahal build butuh tailwindcss dan typescript |
 | `.gitattributes` di akar + `-c core.autocrlf=false` | CRLF masuk arsip membuat skrip `.sh` di server gagal dengan pesan yang membingungkan |
 | `/api/sehat` dibandingkan dengan commit yang dikirim | `pm2 --update-env` tidak memperbarui variabel yang sudah terekam; tanpa perbandingan ini, deploy gagal terlihat berhasil |

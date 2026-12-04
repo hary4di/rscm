@@ -182,10 +182,20 @@ cd "${TUJUAN}/dashboard"
 npm ci --include=dev --no-audit --no-fund
 npm run lint
 npm run typecheck
+# Tes dijalankan DI VPS, bukan hanya di laptop. Yang dijaga di sini adalah
+# daftar izin masuk Google dan keabsahan tiket sesi; keduanya tidak terlihat
+# rusak dari luar sampai ada yang masuk tanpa hak.
+#
+# Keluarannya ditampung supaya log deploy hanya memuat jumlahnya saat hijau,
+# dan 40 baris terakhir saat merah. Jumlah SELALU dicetak: "lulus" tanpa
+# angka tidak membuktikan ada tes yang benar-benar berjalan.
+npm test > /tmp/rscm-tes.out 2>&1 || { tail -40 /tmp/rscm-tes.out; rm -f /tmp/rscm-tes.out; exit 1; }
+grep -E '^# (tests|pass|fail)' /tmp/rscm-tes.out | sed 's/^/    /'
+rm -f /tmp/rscm-tes.out
 npm run build
 REMOTE
 then
-  gagal "build di VPS"
+  gagal "lint, typecheck, tes, atau build di VPS"
 fi
 
 # ── 4. Jalankan lewat PM2 ───────────────────────────────────────────────
