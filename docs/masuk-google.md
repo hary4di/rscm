@@ -1,13 +1,20 @@
 # Masuk dengan akun Google
 
-Dasbor punya dua pintu: **sandi bersama** (selalu ada) dan **akun Google**
-(menyala hanya kalau kredensialnya diisi). Keduanya menghasilkan tiket sesi
-yang sama, jadi gerbang di `middleware.ts` tidak perlu tahu lewat mana orangnya
-masuk.
+Akun Google adalah **satu-satunya** pintu masuk. Sandi bersama dicabut pada
+5 Desember 2026 atas permintaan RSCM — dicabut sampai ke kodenya, bukan
+disembunyikan dari layar: rute `/api/masuk` dihapus, dan tiket lama yang
+dibuat lewat pintu itu ditolak `bacaTiket()`, jadi sesi yang sedang berjalan
+berhenti saat deploy, bukan 12 jam sesudahnya.
 
-Dalam keadaan bawaan SSO **mati**: tombolnya tidak muncul, `/api/auth/google`
-menjawab 404. Menyalakan dan mematikannya cukup dengan mengisi atau
-mengosongkan `.env.dasbor` lalu restart — tanpa deploy, tanpa build.
+⚠️ Konsekuensinya: **tidak ada pintu cadangan**. Kalau client secret dicabut
+atau Google tidak bisa dihubungi, tidak ada yang bisa masuk. Jalan keluarnya
+adalah deploy ulang versi sebelum 5 Desember 2026 (`bash deploy/kirim.sh
+<commit>`), yang mengembalikan sandi bersama. `RSCM_PASSWORD` sengaja
+dibiarkan di `.env.dasbor` supaya jalan itu tetap satu langkah.
+
+Dalam keadaan bawaan SSO **mati**: `/api/auth/google` menjawab 404 dan halaman
+masuk berkata terus terang bahwa tidak ada cara masuk. Menyalakannya cukup
+dengan mengisi `.env.dasbor` lalu restart — tanpa deploy, tanpa build.
 
 ---
 
@@ -131,18 +138,27 @@ di LUAR pohon kode — `deploy/kirim.sh` menghapus dan menulis ulang pohon kode
 tiap deploy, jadi daftar yang disimpan di sana akan hilang diam-diam pada
 deploy berikutnya. Setiap perubahan dicatat di `akses-jejak.jsonl`.
 
-Masuk lewat **sandi bersama** selalu berperan pengguna biasa, tidak pernah
-admin: sandi itu dipegang beberapa orang dan tidak menunjuk siapa pun, jadi ia
-tidak boleh mengatur siapa yang punya akses.
+Setiap sesi menunjuk satu akun Google, jadi setiap tindakan di halaman /admin
+tercatat atas nama orang — bukan atas nama sandi yang dipegang bersama.
 
 ---
 
-## 5. Kenapa sandi bersama tetap ada
+## 5. Kalau Google bermasalah
 
-Sandi bersama adalah jalan darurat ketika client secret bermasalah atau Google
-sedang tidak bisa dihubungi. Mematikannya nanti cukup dengan mengosongkan
-`RSCM_PASSWORD` — tetapi jangan buru-buru: kalau keduanya mati bersamaan,
-tidak ada yang bisa masuk sama sekali.
+Tidak ada pintu cadangan, jadi pemulihannya adalah **deploy ulang versi
+sebelum sandi bersama dicabut**:
+
+```bash
+bash deploy/kirim.sh <commit-sebelum-5-des-2026>
+```
+
+Versi itu masih punya `/api/masuk`, dan `RSCM_PASSWORD` masih ada di
+`.env.dasbor`, jadi sandi bersama langsung hidup lagi tanpa menyiapkan apa pun.
+Sesudah Google beres, deploy maju lagi.
+
+Yang TIDAK menolong: mengganti `RSCM_SESSION_SECRET` (itu hanya melogout
+semua orang), atau menyunting `akses.json` (daftar izin tidak ada gunanya
+kalau pintunya tidak bisa dibuka).
 
 ---
 

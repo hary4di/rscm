@@ -342,8 +342,8 @@ export default function Admin() {
 
           <p className="mt-4 text-xs" style={{ color: "var(--tinta-lembut)" }}>
             Mencabut akses langsung berlaku: izin diperiksa ulang pada setiap permintaan,
-            bukan sekali saat login. Masuk lewat sandi bersama tetap bisa membuka dasbor —
-            untuk menutup pintu itu, kosongkan <code>RSCM_PASSWORD</code> di server.
+            bukan sekali saat login — permintaan berikutnya dari orang itu sudah ditolak
+            walau tiketnya belum kedaluwarsa. Akun Google adalah satu-satunya pintu masuk.
           </p>
         </>
       )}

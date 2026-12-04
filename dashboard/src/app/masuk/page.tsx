@@ -4,13 +4,23 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { LOGO_MCORP, LOGO_RSCM } from "@/lib/merek";
 
+/**
+ * Satu-satunya pintu masuk: akun Google.
+ *
+ * Sandi bersama sudah dicabut sampai ke kodenya, bukan sekadar disembunyikan
+ * dari layar. Tombol yang hilang tetapi rutenya hidup adalah pintu belakang
+ * yang tidak ada yang menjaga.
+ *
+ * Teks halaman ini berbahasa Inggris atas permintaan RSCM.
+ */
+
 /** Kode galat dari callback Google diterjemahkan di sini, bukan dikirim server. */
 const PESAN_GALAT: Record<string, string> = {
-  mati: "Masuk dengan Google sedang tidak aktif di server ini.",
-  dibatalkan: "Login Google dibatalkan.",
-  kedaluwarsa: "Halaman login sudah kedaluwarsa. Coba lagi.",
-  ditolak: "Akun Google itu tidak ada dalam daftar yang diizinkan.",
-  gagal: "Login Google gagal. Coba lagi.",
+  mati: "Google sign-in is not enabled on this server.",
+  dibatalkan: "Google sign-in was cancelled.",
+  kedaluwarsa: "This sign-in page has expired. Please try again.",
+  ditolak: "That Google account is not on the allowed list.",
+  gagal: "Google sign-in failed. Please try again.",
 };
 
 function LogoGoogle() {
@@ -37,10 +47,10 @@ function LogoGoogle() {
 }
 
 export default function Masuk() {
-  const [sandi, setSandi] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
-  const [sibuk, setSibuk] = useState(false);
-  const [google, setGoogle] = useState(false);
+  // null = status SSO belum diketahui. Dibedakan dari false supaya peringatan
+  // "tidak ada cara masuk" tidak berkedip muncul sebelum jawabannya datang.
+  const [google, setGoogle] = useState<boolean | null>(null);
 
   useEffect(() => {
     let batal = false;
@@ -48,7 +58,7 @@ export default function Masuk() {
       // Dibaca dari window, bukan useSearchParams: halaman ini statis, dan
       // useSearchParams akan menyeretnya ke dalam Suspense tanpa perlu.
       const kode = new URLSearchParams(window.location.search).get("galat");
-      if (!batal && kode) setGalat(PESAN_GALAT[kode] ?? "Login gagal.");
+      if (!batal && kode) setGalat(PESAN_GALAT[kode] ?? "Sign-in failed.");
       try {
         const r = await fetch("/api/sso-status");
         const j = (await r.json()) as { google?: boolean };
@@ -61,29 +71,6 @@ export default function Masuk() {
       batal = true;
     };
   }, []);
-
-  async function kirim(e: React.FormEvent) {
-    e.preventDefault();
-    setSibuk(true);
-    setGalat(null);
-    try {
-      const r = await fetch("/api/masuk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sandi }),
-      });
-      if (r.ok) {
-        window.location.href = "/";
-        return;
-      }
-      const j = (await r.json().catch(() => ({}))) as { galat?: string };
-      setGalat(j.galat || "Gagal masuk.");
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
-    } finally {
-      setSibuk(false);
-    }
-  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-5 py-12">
@@ -104,10 +91,10 @@ export default function Masuk() {
         />
 
         <h1 className="mt-7 text-center text-[1.35rem] leading-tight font-semibold tracking-tight">
-          Penarik Data Kobo
+          Kobo Data Puller
         </h1>
         <p className="mt-1.5 text-center text-sm" style={{ color: "var(--tinta-lembut)" }}>
-          Dasbor pemantauan lapangan survei RSCM
+          Field monitoring dashboard for RSCM surveys
         </p>
 
         {galat && (
@@ -116,49 +103,43 @@ export default function Masuk() {
           </p>
         )}
 
-        {google && (
-          <>
-            {/* <a>, bukan fetch: alur OAuth adalah navigasi tingkat atas. */}
-            <a href="/api/auth/google" className="tombol-google mt-7 w-full rounded-xl px-4 py-2.5 text-sm font-semibold">
-              <LogoGoogle />
-              Masuk dengan Google
-            </a>
-            <div className="pemisah-atau mt-6">atau</div>
-          </>
-        )}
+        {/* <a>, bukan fetch: alur OAuth adalah navigasi tingkat atas. */}
+        <a
+          href="/api/auth/google"
+          aria-disabled={google === false}
+          className="tombol-google mt-7 w-full rounded-xl px-4 py-2.5 text-sm font-semibold"
+          style={google === false ? { opacity: 0.5, pointerEvents: "none" } : undefined}
+        >
+          <LogoGoogle />
+          Sign in with Google
+        </a>
 
-        <form onSubmit={kirim}>
-          <label htmlFor="sandi" className={`${google ? "mt-6" : "mt-8"} block text-sm font-medium`}>
-            Sandi bersama
-          </label>
-          <input
-            id="sandi"
-            type="password"
-            autoComplete="current-password"
-            value={sandi}
-            onChange={(e) => setSandi(e.target.value)}
-            className="kolom-isian mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
-            required
-          />
-          <button type="submit" disabled={sibuk} className="tombol-utama mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-semibold">
-            {sibuk ? "Memeriksa…" : "Masuk"}
-          </button>
-        </form>
+        {google === false && (
+          // Tidak didiamkan: tanpa Google tidak ada cara masuk sama sekali,
+          // dan tombol yang diam saja ditekan akan terasa seperti kerusakan.
+          <p className="kotak-galat mt-4 rounded-xl px-3.5 py-2.5 text-sm" role="alert">
+            Google sign-in is not configured on this server yet, so there is no way
+            in. Please contact the dashboard administrator.
+          </p>
+        )}
 
         <p
           className="mt-7 border-t pt-5 text-center text-xs leading-relaxed"
           style={{ borderColor: "var(--garis)", color: "var(--tinta-lembut)" }}
         >
-          Akses terbatas. Data di balik halaman ini memuat nama dan nomor telepon
-          responden.
+          Restricted access. The data behind this page contains respondent names
+          and phone numbers.
         </p>
       </div>
 
       <div className="mt-9 w-full max-w-[400px]">
         <div className="h-px w-full" style={{ background: "var(--garis)" }} />
         <div className="mt-5 flex flex-col items-center gap-2.5">
-          <span className="text-[0.625rem] font-semibold tracking-[0.18em] uppercase" style={{ color: "#9aa4af" }}>
-            Disiapkan oleh
+          <span
+            className="text-[0.625rem] font-semibold tracking-[0.18em] uppercase"
+            style={{ color: "#9aa4af" }}
+          >
+            Prepared by
           </span>
           <Image
             src={LOGO_MCORP.src}

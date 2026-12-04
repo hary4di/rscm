@@ -29,10 +29,15 @@ ssh root@145.79.10.104 "mkdir -p /var/www/rscm /var/www/rscm-data"
 # Token Kobo — berkas yang sama dengan yang dipakai penarik di laptop
 scp .env root@145.79.10.104:/var/www/rscm/.env
 
-# Sandi masuk dasbor + kunci tanda tangan cookie
+# Kunci tanda tangan cookie + masuk Google. RSCM_PASSWORD sudah TIDAK dipakai
+# sejak sandi bersama dicabut (5 Des 2026); baris itu hanya disimpan supaya
+# deploy mundur ke versi lama langsung bisa dipakai.
 ssh root@145.79.10.104 'cat > /var/www/rscm/.env.dasbor <<EOF
-RSCM_PASSWORD=<sandi-pilihan-Hary>
 RSCM_SESSION_SECRET=<64-karakter-acak>
+RSCM_SUPER_ADMIN=hary4di@gmail.com
+GOOGLE_CLIENT_ID=<dari Google Cloud Console>
+GOOGLE_CLIENT_SECRET=<dari Google Cloud Console>
+GOOGLE_DOMAIN_DIIZINKAN=markplusinc.com
 EOF
 chmod 600 /var/www/rscm/.env /var/www/rscm/.env.dasbor'
 ```
@@ -79,7 +84,7 @@ bermasalah dan orangnya sedang buru-buru.
 | Penjagaan | Kegagalan yang dicegah |
 |---|---|
 | sisa disk ≥ 4 GB sebelum mulai | kehabisan ruang di tengah `npm ci` meninggalkan `node_modules` separuh jadi, gejalanya menyesatkan ke "paket rusak" |
-| `.env` + `.env.dasbor` wajib ada lebih dulu | aplikasi tayang tetapi tidak bisa dipakai; gejalanya terbaca sebagai "sandi salah" |
+| `.env` + `.env.dasbor` wajib ada lebih dulu | aplikasi tayang tetapi tidak bisa dipakai; gejalanya terbaca sebagai login Google yang gagal |
 | ukuran arsip ≥ 100 KB | `git archive` yang salah prefiks menghasilkan arsip kosong 10 KB dan keluar 0 |
 | 6 berkas kunci + jumlah survei dihitung sesudah ekstraksi | `tar -x` tanpa `-f -` tidak membaca stdin tetapi keluar 0 |
 | `ssh -T` | tanpa `-T`, ssh mengalokasikan pty dan merusak aliran tar biner |

@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
   if (!izinkan(akun.email).boleh) return kembali(req, "ditolak");
 
   const res = NextResponse.redirect(new URL("/", asalPermintaan(req)));
-  res.cookies.set(NAMA_COOKIE, await buatTiket(akun.email, "google"), {
+  res.cookies.set(NAMA_COOKIE, await buatTiket(akun.email), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

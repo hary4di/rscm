@@ -5,18 +5,19 @@
  * tidak boleh terbuka. Semua fungsi di sini memakai Web Crypto saja supaya
  * bisa dipanggil dari middleware (edge) maupun route handler (node).
  *
- * Ada dua pintu masuk — sandi bersama dan akun Google — tetapi hanya satu
- * jenis tiket. Apa pun pintunya, yang disimpan di cookie adalah bungkusan
- * bertanda tangan yang sama, jadi penjaga di middleware tidak perlu tahu
- * lewat mana orangnya masuk.
+ * Hanya ada SATU pintu masuk: akun Google. Sandi bersama sudah dicabut —
+ * bukan disembunyikan — atas permintaan RSCM pada 5 Desember 2026. Tiket
+ * lama yang dibuat lewat sandi (`cara: "sandi"`) karenanya ditolak di sini,
+ * jadi sesi yang masih berjalan lewat pintu itu berhenti saat deploy, bukan
+ * menunggu 12 jam.
  */
 export const NAMA_COOKIE = "rscm_sesi";
 export const UMUR_SESI_MS = 12 * 60 * 60 * 1000;
 
 export type Sesi = {
-  /** Email akun Google; null untuk masuk lewat sandi bersama. */
-  email: string | null;
-  cara: "sandi" | "google";
+  /** Email akun Google. Tiket tanpa email tidak sah. */
+  email: string;
+  cara: "google";
   exp: number;
 };
 
@@ -103,25 +104,20 @@ export async function bukaBungkus<T extends { exp: number }>(
   }
 }
 
-export async function buatTiket(email: string | null, cara: Sesi["cara"]): Promise<string> {
-  return bungkus({ email, cara }, UMUR_SESI_MS);
+export async function buatTiket(email: string): Promise<string> {
+  return bungkus({ email, cara: "google" }, UMUR_SESI_MS);
 }
 
 export async function bacaTiket(tiket: string | undefined | null): Promise<Sesi | null> {
   const s = await bukaBungkus<Sesi>(tiket);
   if (!s) return null;
-  if (s.cara !== "sandi" && s.cara !== "google") return null;
+  // Tiket "sandi" lama dan tiket tanpa email ditolak di satu tempat ini,
+  // supaya tidak ada rute yang kelewatan memeriksanya sendiri.
+  if (s.cara !== "google") return null;
+  if (typeof s.email !== "string" || !s.email.includes("@")) return null;
   return s;
 }
 
 export async function tiketSah(tiket: string | undefined | null): Promise<boolean> {
   return (await bacaTiket(tiket)) !== null;
-}
-
-export async function sandiCocok(diberikan: string): Promise<boolean> {
-  const benar = process.env.RSCM_PASSWORD;
-  if (!benar) return false;
-  // Dibandingkan sebagai hash supaya panjang sandi tidak bocor lewat waktu.
-  const [a, b] = await Promise.all([tandaTangan("sandi:" + diberikan), tandaTangan("sandi:" + benar)]);
-  return samaTetap(a, b);
 }

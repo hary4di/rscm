@@ -11,7 +11,6 @@ import { LOGO_MCORP, LOGO_RSCM } from "@/lib/merek";
  */
 const TERBUKA = [
   "/masuk",
-  "/api/masuk",
   "/api/sehat",
   // Jalur masuk Google: halaman masuk menanyakan status SSO sebelum orangnya
   // punya cookie, dan Google mengembalikan orangnya ke callback juga tanpa

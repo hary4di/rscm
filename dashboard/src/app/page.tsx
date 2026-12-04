@@ -35,7 +35,7 @@ type BerkasHasil = { nama: string; ukuran_byte: number; diubah: string };
 type TerakhirSurvei = SurveiRiwayat & { selesai_wib: string; berkas: string };
 type Status = {
   akun: string | null;
-  cara: "sandi" | "google" | null;
+  cara: "google" | null;
   peran: "admin" | "pengguna" | null;
   kobo: StatusSurvei[];
   per_survei: Record<string, TerakhirSurvei>;

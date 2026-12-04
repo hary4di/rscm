@@ -139,14 +139,12 @@ export type SesiAktif = { sesi: Sesi; peran: Peran };
  * akses seseorang harus langsung berlaku, bukan menunggu tiketnya kedaluwarsa
  * 12 jam lagi.
  *
- * Masuk lewat sandi bersama selalu berperan `pengguna`. Sandi itu dipegang
- * beberapa orang dan tidak menunjuk siapa pun, jadi ia tidak boleh membuka
- * pengaturan pengguna.
+ * Hanya akun Google yang bisa masuk, jadi setiap sesi menunjuk satu orang
+ * dan perannya selalu bisa ditentukan.
  */
 export async function sesiAktif(req: NextRequest): Promise<SesiAktif | null> {
   const sesi = await bacaTiket(req.cookies.get(NAMA_COOKIE)?.value);
   if (!sesi) return null;
-  if (sesi.cara !== "google") return { sesi, peran: "pengguna" };
   const izin = izinkan(sesi.email);
   if (!izin.boleh) return null;
   return { sesi, peran: izin.peran ?? "pengguna" };

@@ -232,14 +232,19 @@ describe("akses", () => {
       assert.equal(await sesiAktif(permintaan(undefined)), null);
     });
 
-    it("sandi bersama masuk sebagai pengguna, BUKAN admin", async () => {
-      const s = await sesiAktif(permintaan(await buatTiket(null, "sandi")));
-      assert.equal(s?.peran, "pengguna");
+    it("tiket Google yang tidak ada di daftar mana pun ditolak", async () => {
+      const s = await sesiAktif(permintaan(await buatTiket("orang.luar@gmail.com")));
+      assert.equal(s, null);
+    });
+
+    it("super admin masuk sebagai admin tanpa perlu ada di berkas", async () => {
+      const s = await sesiAktif(permintaan(await buatTiket("hary4di@gmail.com")));
+      assert.equal(s?.peran, "admin");
     });
 
     it("akun Google yang izinnya dicabut langsung tertolak, tiketnya masih berlaku", async () => {
       tambahPengguna("dicabut@gmail.com", "pengguna", "uji");
-      const tiket = await buatTiket("dicabut@gmail.com", "google");
+      const tiket = await buatTiket("dicabut@gmail.com");
       assert.notEqual(await sesiAktif(permintaan(tiket)), null);
 
       hapusPengguna("dicabut@gmail.com", "uji");
@@ -249,7 +254,7 @@ describe("akses", () => {
 
     it("peran yang diturunkan langsung terasa pada permintaan berikutnya", async () => {
       tambahPengguna("tadinya@gmail.com", "admin", "uji");
-      const tiket = await buatTiket("tadinya@gmail.com", "google");
+      const tiket = await buatTiket("tadinya@gmail.com");
       assert.equal((await sesiAktif(permintaan(tiket)))?.peran, "admin");
       ubahPeran("tadinya@gmail.com", "pengguna", "uji");
       assert.equal((await sesiAktif(permintaan(tiket)))?.peran, "pengguna");

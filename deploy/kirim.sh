@@ -31,7 +31,7 @@
 #     openpyxl, jadi skrip ini membuat venv sendiri di /var/www/rscm/.venv.
 #   - Data (cache mentah + XLSX) tinggal di /var/www/rscm-data, DI LUAR pohon
 #     kode, supaya tidak ikut terhapus tiap deploy.
-#   - Token Kobo (.env) dan sandi dasbor (.env.dasbor) dibuat manual di server
+#   - Token Kobo (.env) dan kunci dasbor (.env.dasbor) dibuat manual di server
 #     dan tidak pernah dikirim dari sini. Skrip menolak jalan kalau keduanya
 #     belum ada, supaya tidak menayangkan aplikasi yang pasti gagal.
 #
@@ -77,7 +77,7 @@ if [ "${SISA_MB}" -lt "${MIN_DISK_MB}" ]; then
 fi
 
 # Rahasia dibuat manual di server. Tanpa ini aplikasi tayang tetapi tidak bisa
-# dipakai sama sekali, dan gejalanya menyesatkan ke arah "sandi salah".
+# dipakai sama sekali, dan gejalanya menyesatkan ke arah login Google gagal.
 echo "==> Memeriksa berkas rahasia di server"
 if ! ssh "root@${VPS}" "test -f ${TUJUAN}/.env && test -f ${TUJUAN}/.env.dasbor"; then
   cat >&2 <<PESAN
@@ -89,7 +89,7 @@ GAGAL: ${TUJUAN}/.env atau ${TUJUAN}/.env.dasbor belum ada di server.
     scp .env root@${VPS}:${TUJUAN}/.env
     ssh root@${VPS} "chmod 600 ${TUJUAN}/.env"
 
-  Lalu .env.dasbor (sandi masuk + kunci sesi), lihat deploy/README.md.
+  Lalu .env.dasbor (kunci sesi + kredensial Google), lihat deploy/README.md.
 PESAN
   exit 1
 fi
@@ -251,9 +251,9 @@ if [ "${VERSI_HIDUP}" != "${VERSI}" ]; then
   gagal "versi hidup '${VERSI_HIDUP}' tidak sama dengan yang dikirim '${VERSI}'. PM2 kemungkinan masih menjalankan build lama."
 fi
 
-# Gerbang sandi harus benar-benar menutup. Halaman yang lolos karena redirect
+# Gerbang masuk harus benar-benar menutup. Halaman yang lolos karena redirect
 # di dalam Suspense tetap menjawab 200, jadi yang diperiksa status mentahnya.
-echo "==> Memeriksa gerbang sandi menutup"
+echo "==> Memeriksa gerbang masuk menutup"
 KODE="$(ssh "root@${VPS}" "curl -sS -o /dev/null -w '%{http_code}' --max-time 20 http://127.0.0.1:${PORT}/")"
 if [ "${KODE}" != "307" ] && [ "${KODE}" != "302" ]; then
   gagal "halaman utama menjawab ${KODE} tanpa cookie, seharusnya mengalihkan ke /masuk. Gerbang TIDAK menutup."
