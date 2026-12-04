@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LOGO_MCORP, LOGO_RSCM } from "@/lib/merek";
 
 type StatusSumber = {
   account: string;
@@ -167,15 +169,27 @@ export default function Dasbor() {
   return (
     <main className="mx-auto max-w-6xl p-5 sm:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3 sm:gap-4">
+          <Image
+            src={LOGO_RSCM.src}
+            alt={LOGO_RSCM.alt}
+            width={LOGO_RSCM.lebar}
+            height={LOGO_RSCM.tinggi}
+            priority
+            unoptimized
+            className="mt-0.5 h-7 w-auto shrink-0 sm:h-8"
+          />
+          <div className="h-8 w-px shrink-0 sm:h-10" style={{ background: "var(--garis)" }} />
+          <div>
           <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--utama)" }}>
-            RSCM — Penarik Data KoboToolbox
+            Penarik Data KoboToolbox
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--tinta-lembut)" }}>
             Empat survei di lima akun Kobo. Tarikan terakhir:{" "}
             <strong>{keWIB(t?.selesai_wib)}</strong>
             {t ? ` — ${angka(t.total_baris)} baris, ${t.berkas}` : ""}
           </p>
+          </div>
         </div>
         <button
           onClick={keluar}
@@ -386,6 +400,20 @@ export default function Dasbor() {
         1–11; berkas ini menulis nilai skalanya, bukan kodenya. Merata-ratakan kode mentah dari
         Kobo menaikkan skor satu poin penuh.
       </footer>
+
+      <div className="mt-6 mb-2 flex items-center justify-center gap-3">
+        <span className="text-[0.625rem] font-semibold tracking-[0.18em] uppercase" style={{ color: "#9aa4af" }}>
+          Disiapkan oleh
+        </span>
+        <Image
+          src={LOGO_MCORP.src}
+          alt={LOGO_MCORP.alt}
+          width={LOGO_MCORP.lebar}
+          height={LOGO_MCORP.tinggi}
+          unoptimized
+          className="h-7 w-auto"
+        />
+      </div>
     </main>
   );
 }

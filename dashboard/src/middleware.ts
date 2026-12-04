@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NAMA_COOKIE, tiketSah } from "@/lib/auth";
+import { LOGO_MCORP, LOGO_RSCM } from "@/lib/merek";
 
 /**
  * Gerbang di depan SEMUA halaman dan API kecuali yang dibuka sengaja.
@@ -8,7 +9,17 @@ import { NAMA_COOKIE, tiketSah } from "@/lib/auth";
  * dalam komponen bisa lolos sebagai 200 ketika redirect terjadi di dalam
  * Suspense, dan lolosnya tidak terlihat dari status HTTP.
  */
-const TERBUKA = ["/masuk", "/api/masuk", "/api/sehat"];
+const TERBUKA = [
+  "/masuk",
+  "/api/masuk",
+  "/api/sehat",
+  // Logo halaman masuk. Tanpa baris ini gerbang menjawab 307 untuk berkas
+  // gambarnya juga, jadi halaman masuk tampil TANPA logo untuk setiap orang
+  // yang belum punya cookie — persis semua orang yang melihat halaman itu.
+  // Jalurnya diambil dari merek.ts supaya tidak basi saat logo diganti.
+  LOGO_RSCM.src,
+  LOGO_MCORP.src,
+];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

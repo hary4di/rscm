@@ -9,6 +9,11 @@
   --utama: #1f3864;
   --aksen: #0d7a5f;
   --awas: #b4443a;
+
+  /* Warna merek, diambil dari piksel logo aslinya — jangan dikira-kira. */
+  --rscm-biru: #3d3e90;
+  --rscm-merah: #ee3239;
+  --mcorp-ungu: #492c72;
 }
 
 html,
@@ -25,4 +30,58 @@ body {
 /* Angka berjajar rapi di tabel jumlah submission. */
 .angka {
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- Halaman masuk ------------------------------------------------- */
+
+/* Garis tipis di tepi atas layar. fixed, bukan absolute: tetap di tempat
+   walau kartu lebih tinggi dari jendela di layar ponsel. */
+.pita-merek {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rscm-biru) 0%, var(--rscm-biru) 58%, var(--rscm-merah) 100%);
+}
+
+.kartu-masuk {
+  background: var(--kartu);
+  border: 1px solid var(--garis);
+  box-shadow:
+    0 1px 2px rgb(16 32 44 / 4%),
+    0 18px 40px -24px rgb(16 32 44 / 35%);
+}
+
+.kolom-isian {
+  border: 1px solid var(--garis);
+  background: #fff;
+  color: var(--tinta);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.kolom-isian:focus {
+  outline: none;
+  border-color: var(--rscm-biru);
+  box-shadow: 0 0 0 3px rgb(61 62 144 / 16%);
+}
+
+.tombol-utama {
+  background: var(--rscm-biru);
+  color: #fff;
+  transition: background-color 120ms;
+}
+.tombol-utama:hover:not(:disabled) {
+  background: #33347b;
+}
+.tombol-utama:disabled {
+  opacity: 0.6;
+}
+.tombol-utama:focus-visible {
+  outline: 2px solid var(--rscm-biru);
+  outline-offset: 2px;
+}
+
+.kotak-galat {
+  border: 1px solid rgb(180 68 58 / 35%);
+  background: rgb(180 68 58 / 7%);
+  color: var(--awas);
 }
