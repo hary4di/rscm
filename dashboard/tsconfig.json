@@ -10,6 +10,9 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    // Berkas *.test.ts dijalankan langsung oleh `node --test`, yang butuh
+    // ekstensi .ts tertulis di impornya. Aman karena proyek ini noEmit.
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

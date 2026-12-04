@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
   percobaan.delete(kunci);
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(NAMA_COOKIE, await buatTiket(), {
+  res.cookies.set(NAMA_COOKIE, await buatTiket(null, "sandi"), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

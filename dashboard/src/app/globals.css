@@ -85,3 +85,40 @@ body {
   background: rgb(180 68 58 / 7%);
   color: var(--awas);
 }
+
+/* Tombol Google mengikuti pedoman mereknya: latar putih, garis abu,
+   teks gelap, logo empat warna tanpa diubah. */
+.tombol-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border: 1px solid var(--garis);
+  background: #fff;
+  color: var(--tinta);
+  transition: background-color 120ms, border-color 120ms;
+}
+.tombol-google:hover {
+  background: #f7f8fa;
+  border-color: #cfd5dc;
+}
+.tombol-google:focus-visible {
+  outline: 2px solid var(--rscm-biru);
+  outline-offset: 2px;
+}
+
+/* Garis "atau" dengan teks di tengah. */
+.pemisah-atau {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--tinta-lembut);
+}
+.pemisah-atau::before,
+.pemisah-atau::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--garis);
+}

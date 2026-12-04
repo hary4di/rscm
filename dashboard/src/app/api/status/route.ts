@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { NAMA_COOKIE, bacaTiket } from "@/lib/auth";
 import { statusKobo } from "@/lib/kobo";
 import { bacaRiwayat, daftarBerkas, type SurveiRiwayat } from "@/lib/data";
 import { penarikSibuk } from "@/lib/penarik";
@@ -7,8 +8,11 @@ export const dynamic = "force-dynamic";
 
 export type TerakhirSurvei = SurveiRiwayat & { selesai_wib: string; berkas: string };
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    // Dipakai kepala dasbor untuk menampilkan akun yang sedang masuk.
+    // Gerbang sudah lewat kalau sampai di sini, jadi ini hanya label.
+    const sesi = await bacaTiket(req.cookies.get(NAMA_COOKIE)?.value);
     const [kobo, riwayat, berkas] = await Promise.all([
       statusKobo(),
       Promise.resolve(bacaRiwayat()),
@@ -35,6 +39,8 @@ export async function GET() {
     }
 
     return NextResponse.json({
+      akun: sesi?.email ?? null,
+      cara: sesi?.cara ?? null,
       kobo,
       per_survei: perSurvei,
       isi_berkas: isiBerkas,

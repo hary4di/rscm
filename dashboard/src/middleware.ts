@@ -13,6 +13,11 @@ const TERBUKA = [
   "/masuk",
   "/api/masuk",
   "/api/sehat",
+  // Jalur masuk Google: halaman masuk menanyakan status SSO sebelum orangnya
+  // punya cookie, dan Google mengembalikan orangnya ke callback juga tanpa
+  // cookie sesi. Keduanya tidak membuka data apa pun.
+  "/api/sso-status",
+  "/api/auth/google",
   // Logo halaman masuk. Tanpa baris ini gerbang menjawab 307 untuk berkas
   // gambarnya juga, jadi halaman masuk tampil TANPA logo untuk setiap orang
   // yang belum punya cookie — persis semua orang yang melihat halaman itu.

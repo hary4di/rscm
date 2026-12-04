@@ -40,6 +40,10 @@ chmod 600 /var/www/rscm/.env /var/www/rscm/.env.dasbor'
 Kunci acak: `openssl rand -hex 32`. Mengganti `RSCM_SESSION_SECRET` membuat
 semua sesi yang sedang berjalan logout — itu cara mencabut akses.
 
+Masuk dengan akun Google bersifat opsional dan **mati** kalau `GOOGLE_CLIENT_ID`
+dan `GOOGLE_CLIENT_SECRET` tidak ada di `.env.dasbor`. Cara menyalakannya,
+beserta daftar siapa yang boleh masuk: [`docs/masuk-google.md`](../docs/masuk-google.md).
+
 ### 2. Tayangkan
 
 ```bash

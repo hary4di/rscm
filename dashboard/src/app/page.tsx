@@ -33,6 +33,8 @@ type Tarikan = {
 type BerkasHasil = { nama: string; ukuran_byte: number; diubah: string };
 type TerakhirSurvei = SurveiRiwayat & { selesai_wib: string; berkas: string };
 type Status = {
+  akun: string | null;
+  cara: "sandi" | "google" | null;
   kobo: StatusSurvei[];
   per_survei: Record<string, TerakhirSurvei>;
   isi_berkas: Record<string, string[]>;
@@ -191,13 +193,24 @@ export default function Dasbor() {
           </p>
           </div>
         </div>
-        <button
-          onClick={keluar}
-          className="rounded-lg border px-3 py-1.5 text-sm"
-          style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
-        >
-          Keluar
-        </button>
+        <div className="flex shrink-0 items-center gap-2.5">
+          {status?.akun && (
+            <span
+              className="max-w-[11rem] truncate text-xs sm:max-w-none"
+              style={{ color: "var(--tinta-lembut)" }}
+              title={status.akun}
+            >
+              {status.akun}
+            </span>
+          )}
+          <button
+            onClick={keluar}
+            className="rounded-lg border px-3 py-1.5 text-sm"
+            style={{ borderColor: "var(--garis)", background: "var(--kartu)" }}
+          >
+            Keluar
+          </button>
+        </div>
       </header>
 
       {status?.galat && (
