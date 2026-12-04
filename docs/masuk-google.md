@@ -53,9 +53,17 @@ GOOGLE_CLIENT_ID=<Client ID dari Console>
 GOOGLE_CLIENT_SECRET=<Client secret dari Console>
 GOOGLE_DOMAIN_DIIZINKAN=markplusinc.com
 GOOGLE_EMAIL_DIIZINKAN=
+RSCM_SUPER_ADMIN=hary4di@gmail.com
 EOF
-pm2 restart rscm-kobo --update-env'
+cd /var/www/rscm && pm2 startOrRestart deploy/ecosystem.config.cjs --update-env'
 ```
+
+⛔ `pm2 restart rscm-kobo --update-env` TIDAK cukup, dan diamnya menyesatkan:
+perintah itu memuat ulang prosesnya tetapi **tidak membaca ulang**
+`ecosystem.config.cjs`, jadi nilai lama tetap terpakai dan aplikasinya tampak
+jalan — hanya saja dengan kredensial yang belum ada. Terbukti di server pada
+4 Desember 2026: sesudah `.env.dasbor` diisi benar, `/api/auth/google` masih
+memakai Client ID lama sampai dijalankan dengan `startOrRestart`.
 
 Memverifikasi dari luar, tanpa perlu login:
 
@@ -98,14 +106,38 @@ Parameter `hd` pada URL otorisasi hanya **petunjuk tampilan** untuk Google —
 ia memilihkan akun domain itu lebih dulu, tetapi bisa diabaikan dan **bukan**
 penjaga. Yang menentukan adalah pemeriksaan di callback.
 
-**Mencabut akses satu orang** = hapus emailnya dari daftar (atau cabut akun
-Google-nya di Workspace), lalu `pm2 restart rscm-kobo --update-env`. Sesinya
-yang sedang berjalan tetap hidup sampai 12 jam; untuk memutusnya sekarang juga,
-ganti `RSCM_SESSION_SECRET` — itu melogout semua orang.
+**Mencabut akses satu orang** = buka **/admin** dan tekan "Cabut". Tidak perlu
+SSH dan tidak perlu restart: izin diperiksa ulang pada setiap permintaan, jadi
+permintaan berikutnya dari orang itu sudah ditolak walau tiketnya masih berlaku.
+
+Yang masuk lewat aturan `.env` (`GOOGLE_DOMAIN_DIIZINKAN`) tidak bisa dicabut
+dari layar — aturan itu letaknya di `.env.dasbor`. Ubah berkasnya, lalu
+`cd /var/www/rscm && pm2 startOrRestart deploy/ecosystem.config.cjs --update-env`.
+
+Untuk memutus SEMUA sesi sekarang juga, ganti `RSCM_SESSION_SECRET`.
 
 ---
 
-## 4. Kenapa sandi bersama tetap ada
+## 4. Siapa yang mengatur daftarnya
+
+`RSCM_SUPER_ADMIN` berisi SATU alamat. Alamat itu selalu masuk sebagai admin,
+tidak perlu ada di daftar, dan tidak bisa dihapus atau diturunkan dari layar.
+Itu pintu darurat: kalau daftarnya rusak atau seseorang salah mencabut akses,
+alamat inilah yang masih bisa memperbaikinya.
+
+Admin membuka **/admin** untuk menambah, menaikkan, menurunkan, dan mencabut
+akun Google. Daftarnya disimpan sebagai `akses.json` di `/var/www/rscm-data`,
+di LUAR pohon kode — `deploy/kirim.sh` menghapus dan menulis ulang pohon kode
+tiap deploy, jadi daftar yang disimpan di sana akan hilang diam-diam pada
+deploy berikutnya. Setiap perubahan dicatat di `akses-jejak.jsonl`.
+
+Masuk lewat **sandi bersama** selalu berperan pengguna biasa, tidak pernah
+admin: sandi itu dipegang beberapa orang dan tidak menunjuk siapa pun, jadi ia
+tidak boleh mengatur siapa yang punya akses.
+
+---
+
+## 5. Kenapa sandi bersama tetap ada
 
 Sandi bersama adalah jalan darurat ketika client secret bermasalah atau Google
 sedang tidak bisa dihubungi. Mematikannya nanti cukup dengan mengosongkan
@@ -114,7 +146,7 @@ tidak ada yang bisa masuk sama sekali.
 
 ---
 
-## 5. Jebakan yang sudah diperhitungkan
+## 6. Jebakan yang sudah diperhitungkan
 
 | Hal | Kenapa dibuat begitu |
 |---|---|
