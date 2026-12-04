@@ -1,0 +1,41 @@
+{
+  "base_url": "https://kf.kobotoolbox.org",
+  "surveys": [
+    {
+      "key": "budaya_keselamatan",
+      "label": "Survei Budaya Keselamatan Pasien",
+      "sheet": "Budaya Keselamatan",
+      "sources": [
+        { "account": "SPI02", "uid": "a5RTwvbRpEjnjicueLnjiV" },
+        { "account": "SPI10", "uid": "auAz2uuHEyJzetubapuLqM" }
+      ]
+    },
+    {
+      "key": "pegawai",
+      "label": "Survei Pegawai",
+      "sheet": "Pegawai",
+      "sources": [
+        { "account": "SPI02", "uid": "a6r2tqkRRoUDUc89g6g2Sc" },
+        { "account": "MONITORING_DP", "uid": "aRu6bWWvFrD3AKWEj4WpWe" }
+      ]
+    },
+    {
+      "key": "pasien_os",
+      "label": "Survei Pasien (Online Survey)",
+      "sheet": "Pasien OS",
+      "sources": [
+        { "account": "SPI02", "uid": "aYPK3dx6gHA9qXvppNzSjW" },
+        { "account": "SPI13", "uid": "aYRbUSLAVREevtkni3eRvu" }
+      ]
+    },
+    {
+      "key": "pasien_f2f",
+      "label": "Survei Pasien (Face to Face)",
+      "sheet": "Pasien F2F",
+      "sources": [
+        { "account": "SPI02", "uid": "aTSoqK8iWc7VUzyaDPPHes" },
+        { "account": "SPI22", "uid": "aX8WK5nAAgvWNPgfJFsTWx" }
+      ]
+    }
+  ]
+}

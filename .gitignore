@@ -1,0 +1,27 @@
+# --- rahasia ---
+.env
+.env.*
+!.env.example
+# dokumen yang memuat token mentah (lihat docs/sumber-data-kobo.md untuk versi bersih)
+docs/API dan Token*
+*token*.md
+*Token*.md
+
+# --- keluaran & data responden ---
+output/
+*.xlsx
+*.xls
+*.csv
+!docs/**/*.xlsx
+
+# --- python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# --- lain-lain ---
+.claude/worktrees/
+.DS_Store
+Thumbs.db
+~$*
