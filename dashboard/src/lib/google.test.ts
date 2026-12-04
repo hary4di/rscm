@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { aktif, periksaIzin } from "./google.ts";
+import { aktif, alamatCallback, asalPermintaan, periksaIzin } from "./google.ts";
 
 function pasang(env: Record<string, string | undefined>) {
   for (const [k, v] of Object.entries(env)) {
@@ -88,5 +88,34 @@ describe("periksaIzin()", () => {
     pasang({ GOOGLE_DOMAIN_DIIZINKAN: " , ,, ", GOOGLE_EMAIL_DIIZINKAN: ",, ," });
     assert.equal(periksaIzin("siapa.saja@gmail.com"), false);
     assert.equal(periksaIzin("hary@markplusinc.com"), false);
+  });
+});
+
+describe("asal permintaan", () => {
+  function permintaan(kepala: Record<string, string>) {
+    return new Request("http://localhost:3360/api/auth/google/callback", { headers: kepala });
+  }
+
+  it("memakai Host dan X-Forwarded-Proto dari nginx, bukan alamat soket", () => {
+    const req = permintaan({
+      host: "rscm.flazinsight.com",
+      "x-forwarded-proto": "https",
+    });
+    // ⛔ Kalau ini jatuh kembali ke req.url, orang yang sudah berhasil login
+    // Google mendarat di https://localhost:3360/ dan menganggap login gagal.
+    assert.equal(asalPermintaan(req), "https://rscm.flazinsight.com");
+    assert.equal(
+      alamatCallback(req),
+      "https://rscm.flazinsight.com/api/auth/google/callback",
+    );
+  });
+
+  it("tanpa X-Forwarded-Proto jatuh ke http — itu keadaan pengembangan lokal", () => {
+    assert.equal(asalPermintaan(permintaan({ host: "localhost:3000" })), "http://localhost:3000");
+  });
+
+  it("alamat cadangan tidak dibelokkan ke alamat utama", () => {
+    const req = permintaan({ host: "rscm.markplusinc.com", "x-forwarded-proto": "https" });
+    assert.equal(alamatCallback(req), "https://rscm.markplusinc.com/api/auth/google/callback");
   });
 });

@@ -60,14 +60,27 @@ export function periksaIzin(email: string): boolean {
 }
 
 /**
- * Alamat callback dibangun dari host permintaan, tidak dipatok.
- * Kalau dipatok, orang yang membuka lewat alamat cadangan akan terlempar ke
- * alamat utama di tengah login. nginx di depan mengisi X-Forwarded-Proto.
+ * Asal permintaan menurut kepala HTTP, BUKAN menurut `req.url`.
+ *
+ * ⛔ `new URL("/", req.url)` di balik nginx menghasilkan alamat soket internal
+ * (`https://localhost:3360/`), bukan domain yang dibuka orangnya. Terbukti di
+ * produksi 4 Desember 2026: pengalihan sesudah login Google mendarat di
+ * localhost, dan di peramban orang itu artinya login "gagal" padahal berhasil.
+ * nginx mengisi Host dan X-Forwarded-Proto; keduanya yang dipakai di sini.
  */
-export function alamatCallback(req: Request): string {
+export function asalPermintaan(req: Request): string {
   const proto = req.headers.get("x-forwarded-proto") || "http";
   const host = req.headers.get("host") || "localhost:3000";
-  return `${proto}://${host}/api/auth/google/callback`;
+  return `${proto}://${host}`;
+}
+
+/**
+ * Alamat callback dibangun dari host permintaan, tidak dipatok.
+ * Kalau dipatok, orang yang membuka lewat alamat cadangan akan terlempar ke
+ * alamat utama di tengah login.
+ */
+export function alamatCallback(req: Request): string {
+  return `${asalPermintaan(req)}/api/auth/google/callback`;
 }
 
 function acakB64url(byte: number): string {

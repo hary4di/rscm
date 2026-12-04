@@ -4,6 +4,7 @@ import {
   NAMA_COOKIE_OAUTH,
   type BekalOAuth,
   aktif,
+  asalPermintaan,
   periksaIzin,
   selesaikanLogin,
 } from "@/lib/google";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 type Kode = "mati" | "dibatalkan" | "kedaluwarsa" | "ditolak" | "gagal";
 
 function kembali(req: NextRequest, kode: Kode) {
-  const u = new URL("/masuk", req.url);
+  const u = new URL("/masuk", asalPermintaan(req));
   u.searchParams.set("galat", kode);
   const res = NextResponse.redirect(u);
   res.cookies.set(NAMA_COOKIE_OAUTH, "", { httpOnly: true, path: "/", maxAge: 0 });
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
   // tampilan bagi Google dan bisa diabaikan; yang menentukan adalah ini.
   if (!periksaIzin(akun.email)) return kembali(req, "ditolak");
 
-  const res = NextResponse.redirect(new URL("/", req.url));
+  const res = NextResponse.redirect(new URL("/", asalPermintaan(req)));
   res.cookies.set(NAMA_COOKIE, await buatTiket(akun.email, "google"), {
     httpOnly: true,
     sameSite: "lax",
