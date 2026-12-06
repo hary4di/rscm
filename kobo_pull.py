@@ -148,8 +148,8 @@ def token_for(account: str) -> str:
     token = (os.getenv(env_key) or "").strip()
     if not token:
         raise SystemExit(
-            f"Token akun '{account}' belum ada. Set {env_key} di berkas .env "
-            f"(contoh ada di .env.example)."
+            f"No token for account '{account}'. Set {env_key} in the .env file "
+            f"(see .env.example)."
         )
     return token
 
@@ -166,7 +166,7 @@ def fetch_asset(session, base_url, uid, token) -> dict:
     resp = session.get(url, headers=kobo_headers(token), timeout=90)
     if resp.status_code != 200:
         raise RuntimeError(
-            f"Gagal ambil form {uid}: HTTP {resp.status_code} - {resp.text[:200]}"
+            f"Could not fetch form {uid}: HTTP {resp.status_code} - {resp.text[:200]}"
         )
     return resp.json()
 
@@ -183,14 +183,14 @@ def fetch_all_submissions(session, base_url, uid, token) -> list[dict]:
         resp = session.get(url, headers=kobo_headers(token), timeout=180)
         if resp.status_code != 200:
             raise RuntimeError(
-                f"Gagal ambil data {uid} halaman {page + 1}: "
+                f"Could not fetch data for {uid} page {page + 1}: "
                 f"HTTP {resp.status_code} - {resp.text[:200]}"
             )
         payload = resp.json()
         batch = payload.get("results", []) or []
         results.extend(batch)
         page += 1
-        log.info("      halaman %d: +%d baris (total %d)", page, len(batch), len(results))
+        log.info("      page %d: +%d rows (total %d)", page, len(batch), len(results))
         url = payload.get("next")
         if url:
             time.sleep(0.3)                     # sopan terhadap rate limit Kobo
@@ -269,15 +269,15 @@ def load_source(session, base_url, survey_key, src, offline: bool) -> dict:
 
     if offline:
         if not cache.exists():
-            raise SystemExit(f"Mode --offline tapi cache tidak ada: {cache}")
+            raise SystemExit(f"--offline was given but there is no cache: {cache}")
         data = json.loads(cache.read_text(encoding="utf-8"))
-        log.info("    %s/%s: %d baris dari cache (%s)",
+        log.info("    %s/%s: %d rows from cache (%s)",
                  account, uid, len(data["submissions"]), data.get("fetched_at", "?"))
         return data
 
     token = token_for(account)
     asset = fetch_asset(session, base_url, uid, token)
-    log.info("    %s/%s: form '%s', klaim Kobo %s submission",
+    log.info("    %s/%s: form '%s', Kobo claims %s submissions",
              account, uid, asset.get("name"),
              asset.get("deployment__submission_count"))
     submissions = fetch_all_submissions(session, base_url, uid, token)
@@ -861,11 +861,11 @@ class KunciTarikan:
             pemilik = self._baca()
             if self._masih_hidup(pemilik):
                 raise SystemExit(
-                    f"Penarik lain sedang berjalan (PID {pemilik.get('pid')}, "
-                    f"mulai {pemilik.get('mulai')}). Tidak ada yang ditarik. "
-                    f"Kalau yakin itu sisa proses mati: hapus {self.berkas}"
+                    f"Another pull is already running (PID {pemilik.get('pid')}, "
+                    f"started {pemilik.get('mulai')}). Nothing was pulled. "
+                    f"If you are sure that process is dead, delete {self.berkas}"
                 )
-            log.warning("Kunci basi dari PID %s dibuang (prosesnya sudah tidak ada).",
+            log.warning("Stale lock from PID %s removed (that process no longer exists).",
                         pemilik.get("pid"))
             try:
                 self.berkas.unlink()
@@ -929,9 +929,9 @@ def pangkas_berkas_lama(simpan: int) -> None:
         try:
             ukuran = lama.stat().st_size
             lama.unlink()
-            log.info("    berkas lama dihapus: %s (%.1f MB)", lama.name, ukuran / 1_048_576)
+            log.info("    old file deleted: %s (%.1f MB)", lama.name, ukuran / 1_048_576)
         except OSError as e:
-            log.warning("    gagal menghapus %s: %s", lama.name, e)
+            log.warning("    could not delete %s: %s", lama.name, e)
 
 
 # --------------------------------------------------------------------------- #
@@ -939,12 +939,12 @@ def pangkas_berkas_lama(simpan: int) -> None:
 # --------------------------------------------------------------------------- #
 def load_config() -> dict:
     if not CONFIG_PATH.exists():
-        raise SystemExit(f"Konfigurasi tidak ada: {CONFIG_PATH}")
+        raise SystemExit(f"No config file: {CONFIG_PATH}")
     return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
 
 def cmd_cek(cfg, session, base_url):
-    print(f"{'SURVEI':<22} {'AKUN':<15} {'FORM UID':<24} {'HTTP':<5} {'KLAIM':>7}  NAMA FORM")
+    print(f"{'SURVEY':<22} {'ACCOUNT':<15} {'FORM UID':<24} {'HTTP':<5} {'CLAIMED':>7}  FORM NAME")
     total = 0
     for s in cfg["surveys"]:
         for src in s["sources"]:
@@ -957,7 +957,7 @@ def cmd_cek(cfg, session, base_url):
             except Exception as e:                       # noqa: BLE001
                 print(f"{s['key']:<22} {src['account']:<15} {src['uid']:<24} "
                       f"{'ERR':<5} {'-':>7}  {e}")
-    print(f"\nTotal submission menurut Kobo: {total}")
+    print(f"\nTotal submissions according to Kobo: {total}")
 
 
 def main(argv=None):
@@ -984,7 +984,7 @@ def main(argv=None):
     wanted = set(args.survey or [])
     surveys = [s for s in cfg["surveys"] if not wanted or s["key"] in wanted]
     if not surveys:
-        raise SystemExit(f"Tidak ada survei cocok: {sorted(wanted)}")
+        raise SystemExit(f"No matching survey: {sorted(wanted)}")
 
     started = now_wib()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -999,16 +999,16 @@ def main(argv=None):
 def _tarik(cfg, surveys, session, base_url, args, started) -> int:
     bundles = []
     for s in surveys:
-        log.info("Survei %s (%s)", s["key"], s["label"])
+        log.info("Survey %s (%s)", s["key"], s["label"])
         sources = [load_source(session, base_url, s["key"], src, args.offline)
                    for src in s["sources"]]
         merged = merge_survey(s, sources)
         extra_keys = collect_extra_keys(sources, merged["fields_by_key"])
         if extra_keys:
-            log.warning("    %d kolom di data tapi tidak di skema: %s",
+            log.warning("    %d columns in the data but not in the schema: %s",
                         len(extra_keys), ", ".join(extra_keys[:8]))
         header, rows = build_sheet_rows(sources, merged, extra_keys, args.kode)
-        log.info("    gabungan: %d baris x %d kolom, %d catatan skema",
+        log.info("    merged: %d rows x %d columns, %d schema notes",
                  len(rows), len(header), len(merged["notes"]))
         bundles.append({
             "survey": s, "sources": sources, "merged": merged,
@@ -1025,10 +1025,10 @@ def _tarik(cfg, surveys, session, base_url, args, started) -> int:
     pangkas_berkas_lama(args.simpan)
 
     total = sum(len(b["rows"]) for b in bundles)
-    log.info("Selesai: %d baris -> %s (%.1f MB)",
+    log.info("Done: %d rows -> %s (%.1f MB)",
              total, out, out.stat().st_size / 1_048_576)
     for b in bundles:
-        log.info("  %-32s %5d baris, %3d kolom",
+        log.info("  %-32s %5d rows, %3d columns",
                  b["survey"]["label"], len(b["rows"]), len(b["header"]))
     return 0
 
