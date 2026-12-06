@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   const tidakDikenal = diminta.filter((s) => !sah.has(s));
   if (tidakDikenal.length) {
     return NextResponse.json(
-      { galat: `Survei tidak dikenal: ${tidakDikenal.join(", ")}` },
+      { galat: `Unknown survey${tidakDikenal.length > 1 ? "s" : ""}: ${tidakDikenal.join(", ")}` },
       { status: 400 },
     );
   }

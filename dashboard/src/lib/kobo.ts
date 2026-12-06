@@ -27,7 +27,7 @@ async function statusSatuSumber(
       uid,
       form: null,
       kobo: null,
-      galat: `Token akun ${account} belum diisi di .env`,
+      galat: `The token for account ${account} is not set in .env`,
     };
   }
   try {
@@ -39,7 +39,7 @@ async function statusSatuSumber(
     if (!r.ok) {
       // Jangan pernah mengembalikan badan jawaban apa adanya: Kobo bisa
       // memantulkan balik permintaan, dan token ikut di dalamnya.
-      return { account, uid, form: null, kobo: null, galat: `Kobo menjawab HTTP ${r.status}` };
+      return { account, uid, form: null, kobo: null, galat: `Kobo replied HTTP ${r.status}` };
     }
     const a = (await r.json()) as Record<string, unknown>;
     const n = a["deployment__submission_count"];
@@ -51,7 +51,7 @@ async function statusSatuSumber(
       galat: null,
     };
   } catch (e) {
-    const pesan = e instanceof Error ? e.message : "gagal menghubungi Kobo";
+    const pesan = e instanceof Error ? e.message : "Could not reach Kobo.";
     return { account, uid, form: null, kobo: null, galat: pesan.slice(0, 160) };
   }
 }

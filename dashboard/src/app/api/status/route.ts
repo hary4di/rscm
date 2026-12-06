@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
       sekarang: new Date().toISOString(),
     });
   } catch (e) {
-    const pesan = e instanceof Error ? e.message : "gagal membaca status";
+    const pesan = e instanceof Error ? e.message : "Could not read the status.";
     return NextResponse.json({ galat: pesan.slice(0, 200) }, { status: 500 });
   }
 }
