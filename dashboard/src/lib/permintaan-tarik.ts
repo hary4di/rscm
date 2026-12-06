@@ -14,6 +14,11 @@
  * berisi nama dan nomor telepon responden, dan menahan kunci penarik selama
  * beberapa menit. Terbukti di server lokal 6 Des 2026: empat badan rusak,
  * empat-empatnya menjawab 200 dan mulai menarik semua survei.
+ *
+ * Aturannya satu: apa pun yang berakhir sebagai daftar KOSONG berarti tarik
+ * semua, jadi tidak ada masukan rusak yang boleh berakhir di sana. Itu
+ * sebabnya `{"survei":"pegawai"}` dan `{"survei":[5]}` juga ditolak, bukan
+ * disaring (7 Des 2026).
  */
 
 export type PermintaanTarik =
@@ -40,8 +45,27 @@ export function bacaPermintaanTarik(mentah: string): PermintaanTarik {
   }
 
   const o = badan as { survei?: unknown; kode?: unknown };
-  const survei = Array.isArray(o.survei)
-    ? o.survei.filter((s): s is string => typeof s === "string")
-    : [];
+
+  // `survei` yang TIDAK ADA berarti "semua". `survei` yang ADA tetapi bukan
+  // array nama survei ditolak, tidak disaring.
+  //
+  // ⛔ Menyaring entri buruk terdengar sopan dan justru berbahaya di sini:
+  // `{"survei":[5]}` akan menjadi `[]`, dan `[]` berarti TARIK SEMUA. Jadi
+  // satu permintaan satu survei yang salah tulis berubah menjadi tarikan
+  // penuh 8 form. Itu lubang yang sama dengan menelan galat JSON, hanya
+  // pintu masuknya berbeda.
+  let survei: string[] = [];
+  if (o.survei !== undefined) {
+    if (!Array.isArray(o.survei)) {
+      return { ok: false, galat: 'The "survei" field must be an array of survey names.' };
+    }
+    // Array kosong SAH dan memang berarti semua survei — itu yang dikirim
+    // tombol "Pull all" di dasbor.
+    if (!o.survei.every((s) => typeof s === "string" && s.trim() !== "")) {
+      return { ok: false, galat: 'Every entry in "survei" must be a survey name.' };
+    }
+    survei = o.survei as string[];
+  }
+
   return { ok: true, survei, kode: o.kode === true };
 }

@@ -94,22 +94,61 @@ describe("bacaPermintaanTarik()", () => {
     });
   });
 
-  describe("isi survei yang bukan teks", () => {
-    it("entri bukan-teks dibuang, bukan diteruskan ke proses anak", () => {
-      const h = bacaPermintaanTarik('{"survei":["pegawai",5,null,{"a":1},"pasien_os"]}');
-      assert.equal(h.ok, true);
-      assert.deepEqual(h.ok === true && h.survei, ["pegawai", "pasien_os"]);
+  describe('medan "survei" bertipe salah DITOLAK', () => {
+    // ⛔ Bahayanya sama dengan badan rusak, hanya pintu masuknya berbeda:
+    // apa pun yang berakhir sebagai daftar KOSONG berarti TARIK SEMUA.
+    // `{"survei":"pegawai"}` dan `{"survei":[5]}` dulu keduanya jatuh ke [],
+    // jadi permintaan satu survei yang salah tulis berubah menjadi tarikan
+    // penuh 8 form — berkas berisi nama dan nomor telepon responden.
+    for (const [nama, isi] of [
+      ["teks, bukan array", '{"survei":"pegawai"}'],
+      ["angka", '{"survei":5}'],
+      ["objek", '{"survei":{"0":"pegawai"}}'],
+      ["null", '{"survei":null}'],
+      ["boolean", '{"survei":true}'],
+    ] as const) {
+      it(`${nama} ditolak, bukan diartikan semua survei`, () => {
+        const h = bacaPermintaanTarik(isi);
+        assert.equal(h.ok, false, `${nama} seharusnya ditolak`);
+        assert.equal(
+          h.ok === false && h.galat,
+          'The "survei" field must be an array of survey names.',
+        );
+      });
+    }
+
+    it("array dengan entri bukan-teks ditolak, bukan disaring diam-diam", () => {
+      // Menyaring entri buruk terdengar sopan, tetapi `{"survei":[5]}` lalu
+      // menjadi [] — yaitu tarik semua. Menyaring DI SINI sama bahayanya
+      // dengan menelan galat.
+      for (const isi of [
+        '{"survei":[5]}',
+        '{"survei":[null]}',
+        '{"survei":["pegawai",5]}',
+        '{"survei":[{"a":1}]}',
+        '{"survei":[["pegawai"]]}',
+      ]) {
+        const h = bacaPermintaanTarik(isi);
+        assert.equal(h.ok, false, `BOCOR: ${isi} tidak ditolak`);
+        assert.equal(
+          h.ok === false && h.galat,
+          'Every entry in "survei" must be a survey name.',
+          isi,
+        );
+      }
     });
 
-    it("⚠️ survei bertipe salah masih diartikan SEMUA — belum diperbaiki", () => {
-      // Ini BUKAN perilaku yang benar, dan tesnya memaku keadaan sekarang
-      // supaya tidak ada yang mengira sudah tertutup. `{"survei":"pegawai"}`
-      // adalah objek JSON yang sah, jadi penolakan di atas tidak kena, dan
-      // array-nya jatuh ke [] yang berarti tarik semua. Di luar lingkup
-      // permintaan 6 Des 2026 (yang meminta badan TAK TERBACA ditolak).
-      const h = bacaPermintaanTarik('{"survei":"pegawai"}');
-      assert.equal(h.ok, true);
-      assert.deepEqual(h.ok === true && h.survei, []);
+    it("entri teks kosong juga ditolak — itu bukan nama survei", () => {
+      const h = bacaPermintaanTarik('{"survei":["pegawai",""]}');
+      assert.equal(h.ok, false);
+    });
+
+    it("survei yang TIDAK ADA sama sekali tetap berarti tarik semua", () => {
+      assert.deepEqual(bacaPermintaanTarik('{"kode":true}'), {
+        ok: true,
+        survei: [],
+        kode: true,
+      });
     });
   });
 });
