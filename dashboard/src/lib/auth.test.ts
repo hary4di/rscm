@@ -1,7 +1,7 @@
 /**
  * Jalankan: npm test
  *
- * Tiket sesi adalah satu-satunya yang dipercaya middleware. Kalau tiket
+ * Tiket sesi adalah satu-satunya yang dipercaya gerbang `proxy.ts`. Kalau tiket
  * palsu bisa lolos, seluruh gerbang tidak ada artinya.
  */
 import assert from "node:assert/strict";

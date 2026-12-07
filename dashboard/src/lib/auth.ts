@@ -3,7 +3,7 @@
  *
  * Data di balik dasbor ini berisi nama dan nomor telepon responden, jadi
  * tidak boleh terbuka. Semua fungsi di sini memakai Web Crypto saja supaya
- * bisa dipanggil dari middleware (edge) maupun route handler (node).
+ * bisa dipanggil dari gerbang `proxy.ts` (edge) maupun route handler (node).
  *
  * Hanya ada SATU pintu masuk: akun Google. Sandi bersama sudah dicabut —
  * bukan disembunyikan — atas permintaan RSCM pada 5 Desember 2026. Tiket

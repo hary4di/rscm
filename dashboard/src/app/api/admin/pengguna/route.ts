@@ -14,8 +14,8 @@ import { domainDiizinkan, emailDiizinkan } from "@/lib/google";
 export const dynamic = "force-dynamic";
 
 /**
- * Gerbang di middleware hanya memeriksa tiket; peran TIDAK bisa diperiksa di
- * sana karena middleware berjalan di runtime edge dan daftar penggunanya ada
+ * Gerbang di `proxy.ts` hanya memeriksa tiket; peran TIDAK bisa diperiksa di
+ * sana karena proxy berjalan di runtime edge dan daftar penggunanya ada
  * di berkas. Jadi pemeriksaan admin harus di sini, di tiap rute, dan tidak
  * boleh diandalkan dari tampilan — tombol yang disembunyikan di layar bukan
  * penjaga.

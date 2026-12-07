@@ -12,8 +12,8 @@
  *   3. aturan .env   — GOOGLE_DOMAIN_DIIZINKAN dan GOOGLE_EMAIL_DIIZINKAN
  *
  * Modul ini membaca berkas, jadi HANYA boleh dipakai dari route handler
- * (runtime Node). Middleware berjalan di runtime edge dan tidak bisa membaca
- * berkas — di sana yang diperiksa hanya keabsahan tiket.
+ * (runtime Node). Gerbang di `proxy.ts` berjalan di runtime edge dan tidak
+ * bisa membaca berkas — di sana yang diperiksa hanya keabsahan tiket.
  */
 import fs from "node:fs";
 import path from "node:path";
